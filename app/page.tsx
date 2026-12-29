@@ -1,0 +1,230 @@
+
+"use client";
+
+import { useEffect, useState } from "react";
+import { supabase } from "./supabase";
+
+type Customer = {
+  id: number;
+  customer_name: string;
+  mobile: string;
+  event_name: string;
+  event_date: string;
+  selection_limit: number;
+  access_code: string;
+};
+
+type SelectedPhoto = {
+  id: number;
+  customer_id: number;
+  photo_path: string;
+};
+
+export default function AdminDashboard() {
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [photos, setPhotos] = useState<SelectedPhoto[]>([]);
+  const [name, setName] = useState("");
+  const [mobile, setMobile] = useState("");
+  const [event, setEvent] = useState("");
+  const [date, setDate] = useState("");
+  const [limit, setLimit] = useState("220");
+  const [accessCode, setAccessCode] = useState("");
+  const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  async function loadDashboard() {
+    const { data: customerData, error: customerError } =
+      await supabase.from("customers").select("*").order("id", {
+        ascending: false,
+      });
+
+    if (customerError) {
+      setMessage(customerError.message);
+      return;
+    }
+
+    const { data: photoData, error: photoError } = await supabase
+      .from("photo_selections")
+      .select("*")
+      .eq("selected", true);
+
+    if (photoError) {
+      setMessage(photoError.message);
+      return;
+    }
+
+    setCustomers((customerData || []) as Customer[]);
+    setPhotos((photoData || []) as SelectedPhoto[]);
+  }
+
+  useEffect(() => {
+    loadDashboard();
+  }, []);
+
+  async function addCustomer(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setLoading(true);
+    setMessage("");
+
+    const { error } = await supabase.from("customers").insert({
+      customer_name: name,
+      mobile: mobile,
+      event_name: event,
+      event_date: date,
+      selection_limit: Number(limit),
+      access_code: accessCode,
+    });
+
+    setLoading(false);
+
+    if (error) {
+      setMessage(error.message);
+      return;
+    }
+
+    setName("");
+    setMobile("");
+    setEvent("");
+    setDate("");
+    setAccessCode("");
+    setMessage("Customer successfully added.");
+    await loadDashboard();
+  }
+
+  function selectedCount(customerId: number) {
+    return photos.filter((p) => p.customer_id === customerId).length;
+  }
+
+  function openGallery(customerId: number) {
+    window.open("/admin/customer/" + customerId, "_blank");
+  }
+
+  async function downloadSelected(customerId: number) {
+    try {
+      setMessage("ZIP file तैयार हो रही है...");
+
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData.session?.access_token;
+
+      if (!token) {
+        setMessage("पहले Admin Login कीजिए।");
+        return;
+      }
+
+      const response = await fetch("/api/download-selected", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + token,
+        },
+        body: JSON.stringify({ customerId: customerId }),
+      });
+
+      if (!response.ok) {
+        const result = await response.json();
+        setMessage(result.error || "Download नहीं हुआ।");
+        return;
+      }
+
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+
+      link.href = url;
+      link.download =
+        "customer-" + customerId + "-selected-photos.zip";
+
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+      setMessage("ZIP Download शुरू हो गया।");
+    } catch {
+      setMessage("Download में समस्या आई।");
+    }
+  }
+
+  return (
+    <main className="min-h-screen bg-gray-100 p-4 text-gray-900">
+      <div className="mx-auto max-w-5xl space-y-6">
+        <header className="rounded-xl bg-gray-900 p-6 text-white">
+          <h1 className="text-3xl font-bold">Open Sky Photography</h1>
+          <p className="mt-2">Admin Dashboard</p>
+        </header>
+
+        <section className="rounded-xl bg-white p-6 shadow">
+          <h2 className="mb-4 text-xl font-bold">Add New Customer</h2>
+
+          <form onSubmit={addCustomer} className="grid gap-3 sm:grid-cols-2">
+            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Customer Name" required className="rounded-lg border p-3" />
+
+            <input value={mobile} onChange={(e) => setMobile(e.target.value)} placeholder="Mobile Number" required className="rounded-lg border p-3" />
+
+            <input value={event} onChange={(e) => setEvent(e.target.value)} placeholder="Event Name" required className="rounded-lg border p-3" />
+
+            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} required className="rounded-lg border p-3" />
+
+            <input type="number" value={limit} onChange={(e) => setLimit(e.target.value)} placeholder="Selection Limit" min="1" required className="rounded-lg border p-3" />
+
+            <input value={accessCode} onChange={(e) => setAccessCode(e.target.value)} placeholder="Customer Access Code" required className="rounded-lg border p-3" />
+
+            <button type="submit" disabled={loading} className="rounded-lg bg-blue-700 p-3 font-bold text-white sm:col-span-2">
+              {loading ? "Adding..." : "Add Customer"}
+            </button>
+          </form>
+
+          {message && (
+            <p className="mt-4 break-words text-sm">{message}</p>
+          )}
+        </section>
+
+        <section className="rounded-xl bg-white p-6 shadow">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-xl font-bold">All Customers</h2>
+
+            <button onClick={loadDashboard} className="rounded-lg bg-gray-800 px-4 py-2 text-white">
+              Refresh Dashboard
+            </button>
+          </div>
+
+          {customers.length === 0 && <p>No customers found.</p>}
+
+          <div className="space-y-4">
+            {customers.map((customer) => (
+              <article key={customer.id} className="rounded-xl border p-4">
+                <h3 className="text-lg font-bold">
+                  {customer.customer_name}
+                </h3>
+
+                <p>Customer ID: {customer.id}</p>
+                <p>Mobile: {customer.mobile}</p>
+                <p>Event: {customer.event_name}</p>
+                <p>Date: {customer.event_date}</p>
+                <p>Selection Limit: {customer.selection_limit}</p>
+                <p>Selected Photos: {selectedCount(customer.id)}</p>
+
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <button
+                    onClick={() => openGallery(customer.id)}
+                    className="rounded-lg bg-blue-700 px-4 py-2 text-white"
+                  >
+                    Open Gallery
+                  </button>
+
+                  <button
+                    onClick={() => downloadSelected(customer.id)}
+                    className="rounded-lg bg-green-700 px-4 py-2 text-white"
+                  >
+                    Download Selected Photos
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      </div>
+    </main>
+  );
+}
