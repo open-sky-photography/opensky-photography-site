@@ -1,7 +1,7 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { supabase } from "./supabase";
 
 type Customer = {
@@ -11,7 +11,6 @@ type Customer = {
   event_name: string;
   event_date: string;
   selection_limit: number;
-  access_code: string;
 };
 
 type SelectedPhoto = {
@@ -21,6 +20,8 @@ type SelectedPhoto = {
 };
 
 export default function AdminDashboard() {
+  const router = useRouter();
+
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [photos, setPhotos] = useState<SelectedPhoto[]>([]);
   const [name, setName] = useState("");
@@ -32,29 +33,40 @@ export default function AdminDashboard() {
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
 
+  async function getToken() {
+    const { data } = await supabase.auth.getSession();
+    return data.session?.access_token || null;
+  }
+
   async function loadDashboard() {
-    const { data: customerData, error: customerError } =
-      await supabase.from("customers").select("*").order("id", {
-        ascending: false,
+    try {
+      const token = await getToken();
+
+      if (!token) {
+        router.replace("/login");
+        return;
+      }
+
+      const response = await fetch("/api/admin-customers", {
+        method: "GET",
+        headers: {
+          Authorization: "Bearer " + token,
+        },
+        cache: "no-store",
       });
 
-    if (customerError) {
-      setMessage(customerError.message);
-      return;
+      const result = await response.json();
+
+      if (!response.ok) {
+        setMessage(result.error || "Dashboard load nahi hua.");
+        return;
+      }
+
+      setCustomers(result.customers || []);
+      setPhotos(result.photos || []);
+    } catch {
+      setMessage("Dashboard load nahi hua.");
     }
-
-    const { data: photoData, error: photoError } = await supabase
-      .from("photo_selections")
-      .select("*")
-      .eq("selected", true);
-
-    if (photoError) {
-      setMessage(photoError.message);
-      return;
-    }
-
-    setCustomers((customerData || []) as Customer[]);
-    setPhotos((photoData || []) as SelectedPhoto[]);
   }
 
   useEffect(() => {
@@ -66,29 +78,50 @@ export default function AdminDashboard() {
     setLoading(true);
     setMessage("");
 
-    const { error } = await supabase.from("customers").insert({
-      customer_name: name,
-      mobile: mobile,
-      event_name: event,
-      event_date: date,
-      selection_limit: Number(limit),
-      access_code: accessCode,
-    });
+    try {
+      const token = await getToken();
 
-    setLoading(false);
+      if (!token) {
+        router.replace("/login");
+        return;
+      }
 
-    if (error) {
-      setMessage(error.message);
-      return;
+      const response = await fetch("/api/admin-customers", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + token,
+        },
+        body: JSON.stringify({
+          customer_name: name,
+          mobile,
+          event_name: event,
+          event_date: date,
+          selection_limit: Number(limit),
+          access_code: accessCode,
+        }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        setMessage(result.error || "Customer add nahi hua.");
+        return;
+      }
+
+      setName("");
+      setMobile("");
+      setEvent("");
+      setDate("");
+      setAccessCode("");
+
+      setMessage("Customer successfully added.");
+      await loadDashboard();
+    } catch {
+      setMessage("Customer add nahi hua. Dobara koshish kijiye.");
+    } finally {
+      setLoading(false);
     }
-
-    setName("");
-    setMobile("");
-    setEvent("");
-    setDate("");
-    setAccessCode("");
-    setMessage("Customer successfully added.");
-    await loadDashboard();
   }
 
   function selectedCount(customerId: number) {
@@ -103,11 +136,11 @@ export default function AdminDashboard() {
     try {
       setMessage("ZIP file तैयार हो रही है...");
 
-      const { data: sessionData } = await supabase.auth.getSession();
-      const token = sessionData.session?.access_token;
+      const token = await getToken();
 
       if (!token) {
         setMessage("पहले Admin Login कीजिए।");
+        router.replace("/login");
         return;
       }
 
@@ -117,7 +150,7 @@ export default function AdminDashboard() {
           "Content-Type": "application/json",
           Authorization: "Bearer " + token,
         },
-        body: JSON.stringify({ customerId: customerId }),
+        body: JSON.stringify({ customerId }),
       });
 
       if (!response.ok) {
@@ -131,8 +164,7 @@ export default function AdminDashboard() {
       const link = document.createElement("a");
 
       link.href = url;
-      link.download =
-        "customer-" + customerId + "-selected-photos.zip";
+      link.download = "customer-" + customerId + "-selected-photos.zip";
 
       document.body.appendChild(link);
       link.click();
@@ -158,19 +190,61 @@ export default function AdminDashboard() {
           <h2 className="mb-4 text-xl font-bold">Add New Customer</h2>
 
           <form onSubmit={addCustomer} className="grid gap-3 sm:grid-cols-2">
-            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Customer Name" required className="rounded-lg border p-3" />
+            <input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Customer Name"
+              required
+              className="rounded-lg border p-3"
+            />
 
-            <input value={mobile} onChange={(e) => setMobile(e.target.value)} placeholder="Mobile Number" required className="rounded-lg border p-3" />
+            <input
+              value={mobile}
+              onChange={(e) => setMobile(e.target.value)}
+              placeholder="Mobile Number"
+              required
+              className="rounded-lg border p-3"
+            />
 
-            <input value={event} onChange={(e) => setEvent(e.target.value)} placeholder="Event Name" required className="rounded-lg border p-3" />
+            <input
+              value={event}
+              onChange={(e) => setEvent(e.target.value)}
+              placeholder="Event Name"
+              required
+              className="rounded-lg border p-3"
+            />
 
-            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} required className="rounded-lg border p-3" />
+            <input
+              type="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              required
+              className="rounded-lg border p-3"
+            />
 
-            <input type="number" value={limit} onChange={(e) => setLimit(e.target.value)} placeholder="Selection Limit" min="1" required className="rounded-lg border p-3" />
+            <input
+              type="number"
+              value={limit}
+              onChange={(e) => setLimit(e.target.value)}
+              placeholder="Selection Limit"
+              min="1"
+              required
+              className="rounded-lg border p-3"
+            />
 
-            <input value={accessCode} onChange={(e) => setAccessCode(e.target.value)} placeholder="Customer Access Code" required className="rounded-lg border p-3" />
+            <input
+              value={accessCode}
+              onChange={(e) => setAccessCode(e.target.value)}
+              placeholder="Customer Access Code"
+              required
+              className="rounded-lg border p-3"
+            />
 
-            <button type="submit" disabled={loading} className="rounded-lg bg-blue-700 p-3 font-bold text-white sm:col-span-2">
+            <button
+              type="submit"
+              disabled={loading}
+              className="rounded-lg bg-blue-700 p-3 font-bold text-white sm:col-span-2"
+            >
               {loading ? "Adding..." : "Add Customer"}
             </button>
           </form>
@@ -184,7 +258,10 @@ export default function AdminDashboard() {
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-xl font-bold">All Customers</h2>
 
-            <button onClick={loadDashboard} className="rounded-lg bg-gray-800 px-4 py-2 text-white">
+            <button
+              onClick={loadDashboard}
+              className="rounded-lg bg-gray-800 px-4 py-2 text-white"
+            >
               Refresh Dashboard
             </button>
           </div>
