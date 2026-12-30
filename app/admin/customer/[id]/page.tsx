@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Suspense, useEffect, useState } from "react";
@@ -12,89 +11,132 @@ type Customer = {
   event_name: string;
   event_date: string;
   selection_limit: number;
-  access_code: string;
 };
 
 type Photo = {
   id: number;
+  customer_id: number;
   photo_path: string;
   selected: boolean;
-  url: string;
+  image_url?: string;
 };
 
-type FilterType = "all" | "selected" | "not-selected";
-
-function AdminCustomerGalleryContent() {
-  const params = useParams<{ id: string }>();
+function CustomerGallery() {
+  const params = useParams();
   const customerId = Number(params.id);
 
   const [customer, setCustomer] = useState<Customer | null>(null);
   const [photos, setPhotos] = useState<Photo[]>([]);
+  const [filter, setFilter] = useState("all");
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [previewIndex, setPreviewIndex] = useState<number | null>(null);
-  const [filter, setFilter] = useState<FilterType>("all");
+  const [uploading, setUploading] = useState(false);
+  const [message, setMessage] = useState("");
+  const [preview, setPreview] = useState<string | null>(null);
+
+  async function loadGallery() {
+    setLoading(true);
+
+    const { data: customerData, error: customerError } = await supabase
+      .from("customers")
+      .select("*")
+      .eq("id", customerId)
+      .single();
+
+    if (customerError) {
+      setMessage("Customer load nahi hua.");
+      setLoading(false);
+      return;
+    }
+
+    setCustomer(customerData);
+
+    const { data: photoData, error: photoError } = await supabase
+      .from("photo_selections")
+      .select("*")
+      .eq("customer_id", customerId)
+      .order("id", { ascending: false });
+
+    if (photoError) {
+      setMessage("Photos load nahi hui.");
+      setLoading(false);
+      return;
+    }
+
+    const photoList = photoData || [];
+
+    const photosWithUrls = await Promise.all(
+      photoList.map(async (photo) => {
+        const { data } = await supabase.storage
+          .from("Open Sky Photography")
+          .createSignedUrl(photo.photo_path, 3600);
+
+        return {
+          ...photo,
+          image_url: data?.signedUrl || "",
+        };
+      })
+    );
+
+    setPhotos(photosWithUrls);
+    setLoading(false);
+  }
 
   useEffect(() => {
-    async function loadGallery() {
-      try {
-        setLoading(true);
-        setError("");
-
-        const { data: customerData, error: customerError } =
-          await supabase
-            .from("customers")
-            .select("*")
-            .eq("id", customerId)
-            .single();
-
-        if (customerError) throw customerError;
-
-        setCustomer(customerData);
-
-        const { data: photoData, error: photoError } =
-          await supabase
-            .from("photo_selections")
-            .select("id, photo_path, selected")
-            .eq("customer_id", customerId)
-            .order("id", { ascending: true });
-
-        if (photoError) throw photoError;
-
-        const photoList: Photo[] = [];
-
-        for (const photo of photoData || []) {
-          const { data: signedData, error: signedError } =
-            await supabase.storage
-              .from("Open Sky Photography")
-              .createSignedUrl(photo.photo_path, 3600);
-
-          if (signedError || !signedData) continue;
-
-          photoList.push({
-            id: photo.id,
-            photo_path: photo.photo_path,
-            selected: photo.selected,
-            url: signedData.signedUrl,
-          });
-        }
-
-        setPhotos(photoList);
-      } catch (err) {
-        console.error(err);
-        setError("Gallery load nahi ho payi. Dobara try kijiye.");
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    if (Number.isFinite(customerId) && customerId > 0) {
+    if (customerId) {
       loadGallery();
-    } else {
-      setError("Customer ID sahi nahi hai.");
-      setLoading(false);
     }
   }, [customerId]);
+
+  async function handleUpload(
+    event: React.ChangeEvent<HTMLInputElement>
+  ) {
+    const files = event.target.files;
+
+    if (!files || files.length === 0) return;
+
+    setUploading(true);
+    setMessage("");
+
+    try {
+      const { data: sessionData, error: sessionError } =
+        await supabase.auth.getSession();
+
+      if (sessionError || !sessionData.session?.access_token) {
+        throw new Error("Admin login dobara kijiye.");
+      }
+
+      const formData = new FormData();
+      formData.append("customerId", String(customerId));
+
+      Array.from(files).forEach((file) => {
+        formData.append("files", file);
+      });
+
+      const result = await fetch("/api/admin-upload", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${sessionData.session.access_token}`,
+        },
+        body: formData,
+      });
+
+      const response = await result.json();
+
+      if (!result.ok) {
+        throw new Error(response.error || "Upload failed");
+      }
+
+      setMessage(`${response.uploaded} photos successfully uploaded.`);
+      await loadGallery();
+    } catch (error) {
+      setMessage(
+        error instanceof Error ? error.message : "Upload failed."
+      );
+    } finally {
+      setUploading(false);
+      event.target.value = "";
+    }
+  }
 
   const filteredPhotos = photos.filter((photo) => {
     if (filter === "selected") return photo.selected;
@@ -102,341 +144,129 @@ function AdminCustomerGalleryContent() {
     return true;
   });
 
-  const selectedCount = photos.filter((photo) => photo.selected).length;
-  const notSelectedCount = photos.length - selectedCount;
-
-  useEffect(() => {
-    function handleKeyDown(event: KeyboardEvent) {
-      if (previewIndex === null) return;
-
-      if (event.key === "Escape") setPreviewIndex(null);
-
-      if (event.key === "ArrowRight") {
-        setPreviewIndex((current) =>
-          current === null ? null : (current + 1) % filteredPhotos.length
-        );
-      }
-
-      if (event.key === "ArrowLeft") {
-        setPreviewIndex((current) =>
-          current === null
-            ? null
-            : (current - 1 + filteredPhotos.length) % filteredPhotos.length
-        );
-      }
-    }
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [previewIndex, filteredPhotos.length]);
-
   if (loading) {
-    return <main style={styles.center}>Gallery Loading...</main>;
-  }
-
-  if (error) {
-    return <main style={styles.center}>{error}</main>;
+    return <main className="p-8">Loading gallery...</main>;
   }
 
   return (
-    <main style={styles.page}>
-      <h1 style={styles.heading}>Open Sky Photography</h1>
-      <h2 style={styles.subheading}>Customer Wedding Gallery</h2>
+    <main className="min-h-screen bg-gray-100 p-4 md:p-8">
+      <div className="mx-auto max-w-7xl">
+        <h1 className="mb-2 text-3xl font-bold text-gray-900">
+          Open Sky Photography
+        </h1>
 
-      {customer && (
-        <section style={styles.customerBox}>
-          <h2>{customer.customer_name}</h2>
-          <p>Customer ID: {customer.id}</p>
-          <p>Mobile: {customer.mobile}</p>
-          <p>Event: {customer.event_name}</p>
-          <p>Event Date: {customer.event_date}</p>
-          <p>Selection Limit: {customer.selection_limit}</p>
-          <h3>Selected Photos: {selectedCount} / {customer.selection_limit}</h3>
-        </section>
-      )}
+        {customer && (
+          <div className="mb-6 rounded-xl bg-white p-5 shadow">
+            <h2 className="text-xl font-bold">{customer.customer_name}</h2>
+            <p>Mobile: {customer.mobile}</p>
+            <p>Event: {customer.event_name}</p>
+            <p>Date: {customer.event_date}</p>
+            <p>Selection Limit: {customer.selection_limit}</p>
+            <p>
+              Selected Photos: {photos.filter((p) => p.selected).length}/
+              {customer.selection_limit}
+            </p>
+          </div>
+        )}
 
-      <section style={styles.summary}>
-        <div>All Photos: {photos.length}</div>
-        <div>Selected: {selectedCount}</div>
-        <div>Not Selected: {notSelectedCount}</div>
-      </section>
+        <div className="mb-5 rounded-xl bg-white p-5 shadow">
+          <h2 className="mb-3 text-lg font-bold">Upload Photos</h2>
 
-      <section style={styles.filters}>
-        <button
-          style={filter === "all" ? styles.activeButton : styles.filterButton}
-          onClick={() => {
-            setFilter("all");
-            setPreviewIndex(null);
-          }}
-        >
-          All Photos
-        </button>
+          <input
+            type="file"
+            accept="image/*"
+            multiple
+            disabled={uploading}
+            onChange={handleUpload}
+            className="block w-full"
+          />
 
-        <button
-          style={filter === "selected" ? styles.activeButton : styles.filterButton}
-          onClick={() => {
-            setFilter("selected");
-            setPreviewIndex(null);
-          }}
-        >
-          Selected Photos
-        </button>
+          {uploading && <p className="mt-3">Uploading photos...</p>}
 
-        <button
-          style={filter === "not-selected" ? styles.activeButton : styles.filterButton}
-          onClick={() => {
-            setFilter("not-selected");
-            setPreviewIndex(null);
-          }}
-        >
-          Not Selected
-        </button>
-      </section>
+          {message && <p className="mt-3 text-blue-700">{message}</p>}
+        </div>
 
-      <h2 style={styles.photoHeading}>
-        {filter === "all"
-          ? "All Photos"
-          : filter === "selected"
-          ? "Selected Photos"
-          : "Not Selected Photos"}{" "}
-        ({filteredPhotos.length})
-      </h2>
-
-      {filteredPhotos.length === 0 ? (
-        <p style={{ textAlign: "center" }}>No photos in this section.</p>
-      ) : (
-        <section style={styles.grid}>
-          {filteredPhotos.map((photo, index) => (
-            <div key={photo.id} style={styles.photoCard}>
-              <img
-                src={photo.url}
-                alt={`Photo ${index + 1}`}
-                style={styles.photo}
-                onClick={() => setPreviewIndex(index)}
-              />
-
-              <p style={styles.status}>
-                {photo.selected ? "✓ Selected" : "Not Selected"}
-              </p>
-
-              <button
-                style={styles.viewButton}
-                onClick={() => setPreviewIndex(index)}
-              >
-                View Full Photo
-              </button>
-            </div>
-          ))}
-        </section>
-      )}
-
-      {previewIndex !== null && filteredPhotos[previewIndex] && (
-        <div
-          style={styles.overlay}
-          onClick={() => setPreviewIndex(null)}
-        >
+        <div className="mb-5 flex flex-wrap gap-3">
           <button
-            style={styles.closeButton}
-            onClick={() => setPreviewIndex(null)}
+            onClick={() => setFilter("all")}
+            className="rounded-lg bg-blue-600 px-4 py-2 text-white"
           >
-            ✕
+            All Photos ({photos.length})
           </button>
 
           <button
-            style={styles.previousButton}
-            onClick={(event) => {
-              event.stopPropagation();
-              setPreviewIndex(
-                (previewIndex - 1 + filteredPhotos.length) %
-                  filteredPhotos.length
-              );
-            }}
+            onClick={() => setFilter("selected")}
+            className="rounded-lg bg-green-600 px-4 py-2 text-white"
           >
-            ❮
+            Selected ({photos.filter((p) => p.selected).length})
+          </button>
+
+          <button
+            onClick={() => setFilter("not-selected")}
+            className="rounded-lg bg-gray-700 px-4 py-2 text-white"
+          >
+            Not Selected ({photos.filter((p) => !p.selected).length})
+          </button>
+        </div>
+
+        {filteredPhotos.length === 0 ? (
+          <div className="rounded-xl bg-white p-8 text-center">
+            Abhi koi photo nahi hai.
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+            {filteredPhotos.map((photo) => (
+              <div
+                key={photo.id}
+                className="overflow-hidden rounded-xl bg-white p-2 shadow"
+              >
+                <button
+                  onClick={() => setPreview(photo.image_url || null)}
+                  className="block w-full"
+                >
+                  <img
+                    src={photo.image_url}
+                    alt="Gallery photo"
+                    className="h-40 w-full rounded-lg object-cover"
+                  />
+                </button>
+
+                <p className="mt-2 text-center text-sm">
+                  {photo.selected ? "Selected" : "Not Selected"}
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {preview && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4"
+          onClick={() => setPreview(null)}
+        >
+          <button
+            onClick={() => setPreview(null)}
+            className="absolute right-5 top-5 text-3xl text-white"
+          >
+            ×
           </button>
 
           <img
-            src={filteredPhotos[previewIndex].url}
-            alt="Full Preview"
-            style={styles.fullImage}
-            onClick={(event) => event.stopPropagation()}
+            src={preview}
+            alt="Preview"
+            className="max-h-[90vh] max-w-full object-contain"
           />
-
-          <button
-            style={styles.nextButton}
-            onClick={(event) => {
-              event.stopPropagation();
-              setPreviewIndex((previewIndex + 1) % filteredPhotos.length);
-            }}
-          >
-            ❯
-          </button>
-
-          <p style={styles.imageCount}>
-            {previewIndex + 1} / {filteredPhotos.length}
-          </p>
         </div>
       )}
     </main>
   );
 }
 
-export default function AdminCustomerGallery() {
+export default function AdminCustomerGalleryPage() {
   return (
-    <Suspense fallback={<main style={styles.center}>Loading Gallery...</main>}>
-      <AdminCustomerGalleryContent />
+    <Suspense fallback={<div className="p-8">Loading...</div>}>
+      <CustomerGallery />
     </Suspense>
   );
 }
-
-const styles: { [key: string]: React.CSSProperties } = {
-  page: {
-    minHeight: "100vh",
-    padding: "20px",
-    background: "#f4f6f9",
-    color: "#222",
-  },
-  center: {
-    minHeight: "100vh",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    padding: "20px",
-  },
-  heading: {
-    textAlign: "center",
-    color: "#12345a",
-    marginBottom: "5px",
-  },
-  subheading: {
-    textAlign: "center",
-    marginTop: "5px",
-  },
-  customerBox: {
-    background: "#fff",
-    padding: "20px",
-    borderRadius: "12px",
-    margin: "20px auto",
-    maxWidth: "700px",
-    boxShadow: "0 2px 10px rgba(0,0,0,0.08)",
-  },
-  summary: {
-    display: "flex",
-    justifyContent: "center",
-    flexWrap: "wrap",
-    gap: "12px",
-    margin: "20px 0",
-    fontWeight: "bold",
-  },
-  filters: {
-    display: "flex",
-    justifyContent: "center",
-    flexWrap: "wrap",
-    gap: "10px",
-    margin: "20px 0",
-  },
-  filterButton: {
-    background: "#fff",
-    color: "#12345a",
-    border: "1px solid #12345a",
-    padding: "12px 18px",
-    borderRadius: "8px",
-    cursor: "pointer",
-  },
-  activeButton: {
-    background: "#12345a",
-    color: "#fff",
-    border: "1px solid #12345a",
-    padding: "12px 18px",
-    borderRadius: "8px",
-    cursor: "pointer",
-  },
-  photoHeading: {
-    textAlign: "center",
-    marginTop: "30px",
-  },
-  grid: {
-    display: "grid",
-    gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))",
-    gap: "15px",
-    marginTop: "20px",
-  },
-  photoCard: {
-    background: "#fff",
-    padding: "10px",
-    borderRadius: "10px",
-    textAlign: "center",
-    boxShadow: "0 2px 8px rgba(0,0,0,0.08)",
-  },
-  photo: {
-    width: "100%",
-    height: "180px",
-    objectFit: "cover",
-    borderRadius: "8px",
-    cursor: "pointer",
-  },
-  status: {
-    fontWeight: "bold",
-    color: "#167a42",
-  },
-  viewButton: {
-    background: "#12345a",
-    color: "#fff",
-    border: "none",
-    padding: "10px 15px",
-    borderRadius: "6px",
-    cursor: "pointer",
-  },
-  overlay: {
-    position: "fixed",
-    inset: 0,
-    background: "rgba(0,0,0,0.95)",
-    zIndex: 9999,
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  fullImage: {
-    maxWidth: "85%",
-    maxHeight: "85%",
-    objectFit: "contain",
-  },
-  closeButton: {
-    position: "absolute",
-    top: "20px",
-    right: "25px",
-    background: "#fff",
-    border: "none",
-    borderRadius: "50%",
-    width: "40px",
-    height: "40px",
-    fontSize: "22px",
-    cursor: "pointer",
-  },
-  previousButton: {
-    position: "absolute",
-    left: "15px",
-    top: "50%",
-    background: "#fff",
-    border: "none",
-    padding: "12px",
-    borderRadius: "50%",
-    cursor: "pointer",
-  },
-  nextButton: {
-    position: "absolute",
-    right: "15px",
-    top: "50%",
-    background: "#fff",
-    border: "none",
-    padding: "12px",
-    borderRadius: "50%",
-    cursor: "pointer",
-  },
-  imageCount: {
-    position: "absolute",
-    bottom: "15px",
-    color: "#fff",
-    fontSize: "16px",
-  },
-};
