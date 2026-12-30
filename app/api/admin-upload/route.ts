@@ -2,11 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { randomUUID } from "crypto";
 
-export const runtime = "nodejs";
-
 const ADMIN_ID = "cefd8687-47c8-45cf-a89e-d8df6242a87c";
 
-async function verifyAdmin(request: NextRequest) {
+function getServerConfig() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -15,6 +13,12 @@ async function verifyAdmin(request: NextRequest) {
     throw new Error("Server configuration missing");
   }
 
+  return { url, anonKey, serviceKey };
+}
+
+async function verifyAdmin(request: NextRequest) {
+  const { url, anonKey, serviceKey } = getServerConfig();
+
   const token = request.headers
     .get("authorization")
     ?.replace(/^Bearer\s+/i, "");
@@ -22,9 +26,12 @@ async function verifyAdmin(request: NextRequest) {
   if (!token) return null;
 
   const authClient = createClient(url, anonKey);
+
   const { data, error } = await authClient.auth.getUser(token);
 
-  if (error || data.user?.id !== ADMIN_ID) return null;
+  if (error || data.user?.id !== ADMIN_ID) {
+    return null;
+  }
 
   return createClient(url, serviceKey);
 }
@@ -35,7 +42,7 @@ export async function POST(request: NextRequest) {
 
     if (!supabase) {
       return NextResponse.json(
-        { error: "Admin login required." },
+        { error: "Admin login required" },
         { status: 401 }
       );
     }
@@ -44,16 +51,16 @@ export async function POST(request: NextRequest) {
     const customerId = Number(formData.get("customerId"));
     const files = formData.getAll("files");
 
-    if (!Number.isSafeInteger(customerId) || customerId < 1) {
+    if (!Number.isInteger(customerId) || customerId <= 0) {
       return NextResponse.json(
-        { error: "Customer ID sahi nahi hai." },
+        { error: "Invalid customer ID" },
         { status: 400 }
       );
     }
 
-    if (!files.length || files.some((item) => !(item instanceof File))) {
+    if (files.length === 0) {
       return NextResponse.json(
-        { error: "Photos select kijiye." },
+        { error: "Please select photos" },
         { status: 400 }
       );
     }
@@ -66,73 +73,88 @@ export async function POST(request: NextRequest) {
 
     if (customerError || !customer) {
       return NextResponse.json(
-        { error: "Customer nahi mila." },
+        { error: "Customer not found" },
         { status: 404 }
       );
     }
 
-    const uploadedPhotos = [];
+    let uploaded = 0;
 
     for (const item of files) {
-      const file = item as File;
+      if (!(item instanceof File)) continue;
+
+      const file = item;
 
       if (!file.type.startsWith("image/")) {
         return NextResponse.json(
-          { error: "Sirf image files upload kar sakte hain." },
+          { error: "Only image files are allowed" },
           { status: 400 }
         );
       }
 
       if (file.size > 20 * 1024 * 1024) {
         return NextResponse.json(
-          { error: "Ek photo ka size 20 MB se kam hona chahiye." },
+          { error: "Each photo must be under 20 MB" },
           { status: 400 }
         );
       }
 
-      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-      const photoPath = `${customerId}/${randomUUID()}-${safeName}`;
+      const extension = file.name.split(".").pop() || "jpg";
+      const filePath = `${customerId}/${randomUUID()}.${extension}`;
 
       const { error: uploadError } = await supabase.storage
         .from("Open Sky Photography")
-        .upload(photoPath, file, {
+        .upload(filePath, file, {
           contentType: file.type,
           upsert: false,
         });
 
-      if (uploadError) throw uploadError;
+      if (uploadError) {
+        return NextResponse.json(
+          { error: uploadError.message },
+          { status: 500 }
+        );
+      }
 
-      const { data: photo, error: insertError } = await supabase
+      const { error: insertError } = await supabase
         .from("photo_selections")
         .insert({
           customer_id: customerId,
-          photo_path: photoPath,
+          photo_path: filePath,
           selected: false,
-        })
-        .select("id, customer_id, photo_path, selected")
-        .single();
+        });
 
       if (insertError) {
         await supabase.storage
           .from("Open Sky Photography")
-          .remove([photoPath]);
+          .remove([filePath]);
 
-        throw insertError;
+        return NextResponse.json(
+          { error: insertError.message },
+          { status: 500 }
+        );
       }
 
-      uploadedPhotos.push(photo);
+      uploaded++;
+    }
+
+    if (uploaded === 0) {
+      return NextResponse.json(
+        { error: "No valid image files found" },
+        { status: 400 }
+      );
     }
 
     return NextResponse.json({
       success: true,
-      message: "Photos successfully uploaded.",
-      photos: uploadedPhotos,
+      uploaded,
+      message: "Photos uploaded successfully",
     });
   } catch (error) {
-    console.error("Photo upload error:", error);
+    console.error("Admin upload error:", error);
 
     return NextResponse.json(
-      { error: "Photo upload nahi ho paya. Dobara try kijiye." },
+      { error: "Photo upload failed. Please try again." },
       { status: 500 }
     );
   }
