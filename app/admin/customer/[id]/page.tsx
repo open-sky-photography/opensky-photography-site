@@ -30,8 +30,11 @@ function CustomerGallery() {
   const [filter, setFilter] = useState("all");
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
+  const [updatingId, setUpdatingId] = useState<number | null>(null);
   const [message, setMessage] = useState("");
   const [preview, setPreview] = useState<string | null>(null);
+
+  const selectedCount = photos.filter((p) => p.selected).length;
 
   async function loadGallery() {
     setLoading(true);
@@ -62,10 +65,8 @@ function CustomerGallery() {
       return;
     }
 
-    const photoList = photoData || [];
-
     const photosWithUrls = await Promise.all(
-      photoList.map(async (photo) => {
+      (photoData || []).map(async (photo) => {
         const { data } = await supabase.storage
           .from("Open Sky Photography")
           .createSignedUrl(photo.photo_path, 3600);
@@ -82,10 +83,41 @@ function CustomerGallery() {
   }
 
   useEffect(() => {
-    if (customerId) {
-      loadGallery();
-    }
+    if (customerId) loadGallery();
   }, [customerId]);
+
+  async function toggleSelection(photo: Photo) {
+    if (!customer) return;
+
+    if (!photo.selected && selectedCount >= customer.selection_limit) {
+      setMessage(`Selection limit ${customer.selection_limit} photos hai.`);
+      return;
+    }
+
+    setUpdatingId(photo.id);
+    setMessage("");
+
+    const newValue = !photo.selected;
+
+    const { error } = await supabase
+      .from("photo_selections")
+      .update({ selected: newValue })
+      .eq("id", photo.id)
+      .eq("customer_id", customerId);
+
+    if (error) {
+      setMessage("Selection update nahi hua: " + error.message);
+    } else {
+      setPhotos((current) =>
+        current.map((p) =>
+          p.id === photo.id ? { ...p, selected: newValue } : p
+        )
+      );
+      setMessage(newValue ? "Photo selected." : "Photo unselected.");
+    }
+
+    setUpdatingId(null);
+  }
 
   async function handleUpload(
     event: React.ChangeEvent<HTMLInputElement>
@@ -162,9 +194,8 @@ function CustomerGallery() {
             <p>Event: {customer.event_name}</p>
             <p>Date: {customer.event_date}</p>
             <p>Selection Limit: {customer.selection_limit}</p>
-            <p>
-              Selected Photos: {photos.filter((p) => p.selected).length}/
-              {customer.selection_limit}
+            <p className="mt-2 font-bold text-green-700">
+              Selected Photos: {selectedCount}/{customer.selection_limit}
             </p>
           </div>
         )}
@@ -182,9 +213,13 @@ function CustomerGallery() {
           />
 
           {uploading && <p className="mt-3">Uploading photos...</p>}
-
-          {message && <p className="mt-3 text-blue-700">{message}</p>}
         </div>
+
+        {message && (
+          <p className="mb-4 rounded-lg bg-white p-3 text-blue-700">
+            {message}
+          </p>
+        )}
 
         <div className="mb-5 flex flex-wrap gap-3">
           <button
@@ -198,14 +233,14 @@ function CustomerGallery() {
             onClick={() => setFilter("selected")}
             className="rounded-lg bg-green-600 px-4 py-2 text-white"
           >
-            Selected ({photos.filter((p) => p.selected).length})
+            Selected ({selectedCount})
           </button>
 
           <button
             onClick={() => setFilter("not-selected")}
             className="rounded-lg bg-gray-700 px-4 py-2 text-white"
           >
-            Not Selected ({photos.filter((p) => !p.selected).length})
+            Not Selected ({photos.length - selectedCount})
           </button>
         </div>
 
@@ -234,6 +269,20 @@ function CustomerGallery() {
                 <p className="mt-2 text-center text-sm">
                   {photo.selected ? "Selected" : "Not Selected"}
                 </p>
+
+                <button
+                  onClick={() => toggleSelection(photo)}
+                  disabled={updatingId === photo.id}
+                  className={`mt-2 w-full rounded-lg px-3 py-2 text-sm font-semibold text-white disabled:opacity-50 ${
+                    photo.selected ? "bg-red-600" : "bg-green-600"
+                  }`}
+                >
+                  {updatingId === photo.id
+                    ? "Updating..."
+                    : photo.selected
+                    ? "Unselect Photo"
+                    : "Select Photo"}
+                </button>
               </div>
             ))}
           </div>
