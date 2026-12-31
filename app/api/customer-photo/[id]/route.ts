@@ -1,10 +1,9 @@
-
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { createClient } from "@supabase/supabase-js";
 import { createHmac, timingSafeEqual } from "crypto";
 import sharp from "sharp";
-import { createCanvas } from "@napi-rs/canvas";
+
 
 type CustomerSession = {
   customerId: number;
@@ -34,10 +33,14 @@ async function getCustomerId(): Promise<number> {
   if (!token) throw new Error("Login required");
 
   const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
   if (!secret) throw new Error("Server configuration missing");
 
   const parts = token.split(".");
-  if (parts.length !== 2) throw new Error("Invalid session");
+
+  if (parts.length !== 2) {
+    throw new Error("Invalid session");
+  }
 
   const [payload, signature] = parts;
 
@@ -82,6 +85,7 @@ export async function GET(
 ) {
   try {
     const customerId = await getCustomerId();
+
     const { id } = await context.params;
     const photoId = Number(id);
 
@@ -119,7 +123,6 @@ export async function GET(
       return new NextResponse("Photo too large", { status: 413 });
     }
 
-    // Resize the original photo for customer preview.
     const resizedBuffer = await sharp(originalBuffer)
       .rotate()
       .resize({
@@ -136,43 +139,34 @@ export async function GET(
     const width = metadata.width || 1200;
     const height = metadata.height || 1200;
 
-    // Create a transparent watermark using Canvas.
-    const canvas = createCanvas(width, height);
-    const ctx = canvas.getContext("2d");
+    const fontSize = Math.max(24, Math.round(width * 0.045));
 
-    const fontSize = Math.max(
-      24,
-      Math.round(width * 0.055)
-    );
+    const watermarkSvg = `
+      <svg
+        width="${width}"
+        height="${height}"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <text
+          x="50%"
+          y="50%"
+          text-anchor="middle"
+          dominant-baseline="central"
+          font-family="DejaVu Sans, Arial, sans-serif"
+          font-size="${fontSize}"
+          font-weight="bold"
+          fill="white"
+          fill-opacity="0.65"
+          stroke="black"
+          stroke-opacity="0.45"
+          stroke-width="1.5"
+          paint-order="stroke"
+        >OPEN SKY PHOTOGRAPHY</text>
+      </svg>
+    `;
 
-    ctx.font = `bold ${fontSize}px Arial`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.lineJoin = "round";
+    const watermarkBuffer = Buffer.from(watermarkSvg);
 
-    const centerX = width / 2;
-    const centerY = height / 2;
-
-    ctx.globalAlpha = 0.62;
-    ctx.lineWidth = Math.max(2, fontSize * 0.045);
-    ctx.strokeStyle = "black";
-    ctx.fillStyle = "white";
-
-    ctx.strokeText(
-      "OPEN SKY PHOTOGRAPHY",
-      centerX,
-      centerY
-    );
-
-    ctx.fillText(
-      "OPEN SKY PHOTOGRAPHY",
-      centerX,
-      centerY
-    );
-
-    const watermarkBuffer = canvas.toBuffer("image/png");
-
-    // Composite watermark over resized preview only.
     const preview = await sharp(resizedBuffer)
       .composite([
         {
@@ -180,7 +174,7 @@ export async function GET(
           blend: "over",
         },
       ])
-      .jpeg({ quality: 82 })
+      .jpeg({ quality: 85 })
       .toBuffer();
 
     return new NextResponse(new Uint8Array(preview), {
