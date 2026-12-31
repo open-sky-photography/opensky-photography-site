@@ -4,22 +4,11 @@ const services = [
     subtitle: "Beautiful moments, captured forever",
     image: "/images/wedding-portfolio-1.png",
   },
-  {
-    title: "Wedding Cinematography",
-    subtitle: "Your story in cinematic frames",
-    image: "/images/wedding-portfolio-2.png",
-  },
-  {
-    title: "Pre Wedding Shoot",
-    subtitle: "Celebrate your love story",
-    image: "/images/wedding-portfolio-3.png",
-  },
 ];
 
 export default function HomePage() {
   return (
     <main className="min-h-screen overflow-hidden bg-[#080808] text-white">
-      {/* Navigation */}
       <header className="relative z-20 border-b border-[#c9a45c]/20 bg-black/90">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-5">
           <a href="/" className="leading-tight">
@@ -32,18 +21,10 @@ export default function HomePage() {
           </a>
 
           <nav className="hidden items-center gap-8 text-sm text-white/80 md:flex">
-            <a href="#home" className="transition hover:text-[#d7b56d]">
-              Home
-            </a>
-            <a href="#about" className="transition hover:text-[#d7b56d]">
-              About
-            </a>
-            <a href="#services" className="transition hover:text-[#d7b56d]">
-              Services
-            </a>
-            <a href="#contact" className="transition hover:text-[#d7b56d]">
-              Contact
-            </a>
+            <a href="#home" className="transition hover:text-[#d7b56d]">Home</a>
+            <a href="#about" className="transition hover:text-[#d7b56d]">About</a>
+            <a href="#services" className="transition hover:text-[#d7b56d]">Services</a>
+            <a href="#contact" className="transition hover:text-[#d7b56d]">Contact</a>
           </nav>
 
           <a
@@ -55,7 +36,7 @@ export default function HomePage() {
         </div>
       </header>
 
-      {/* Hero */}
+      {/* Main Hero Photo */}
       <section
         id="home"
         className="relative flex min-h-[650px] items-center bg-cover bg-center sm:min-h-[760px]"
@@ -159,9 +140,9 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Services */}
+      {/* Single Service Photo */}
       <section id="services" className="bg-[#101010] px-6 py-24">
-        <div className="mx-auto max-w-7xl">
+        <div className="mx-auto max-w-4xl">
           <div className="mb-14 text-center">
             <p className="mb-4 text-xs font-semibold uppercase tracking-[0.4em] text-[#d7b56d]">
               What We Do
@@ -174,35 +155,33 @@ export default function HomePage() {
             </p>
           </div>
 
-          <div className="grid gap-7 md:grid-cols-3">
-            {services.map((service) => (
-              <div
-                key={service.title}
-                className="group overflow-hidden border border-white/10 bg-[#080808]"
-              >
-                <div className="overflow-hidden">
-                  <img
-                    src={service.image}
-                    alt={service.title}
-                    className="h-[340px] w-full object-cover transition duration-700 group-hover:scale-105"
-                  />
-                </div>
-
-                <div className="p-7">
-                  <h3 className="text-xl font-bold text-[#d7b56d]">
-                    {service.title}
-                  </h3>
-                  <p className="mt-3 text-sm text-white/55">
-                    {service.subtitle}
-                  </p>
-                </div>
+          {services.map((service) => (
+            <div
+              key={service.title}
+              className="group overflow-hidden border border-[#c9a45c]/30 bg-[#080808] shadow-2xl"
+            >
+              <div className="overflow-hidden">
+                <img
+                  src={service.image}
+                  alt={service.title}
+                  className="h-[420px] w-full object-cover object-center transition duration-700 group-hover:scale-105"
+                />
               </div>
-            ))}
-          </div>
+
+              <div className="p-7 text-center">
+                <h3 className="text-2xl font-bold text-[#d7b56d]">
+                  {service.title}
+                </h3>
+                <p className="mt-3 text-sm text-white/55">
+                  {service.subtitle}
+                </p>
+              </div>
+            </div>
+          ))}
         </div>
       </section>
 
-      {/* Portfolio */}
+      {/* Portfolio - Only Two Approved Photos */}
       <section id="portfolio" className="mx-auto max-w-7xl px-6 py-24">
         <div className="mb-12 text-center">
           <p className="mb-4 text-xs font-semibold uppercase tracking-[0.4em] text-[#d7b56d]">
@@ -213,26 +192,22 @@ export default function HomePage() {
           </h2>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {[
-            "/images/wedding-hero.webp",
-            "/images/wedding-portfolio-1.png",
-            "/images/wedding-portfolio-2.png",
-            "/images/wedding-portfolio-3.png",
-          ].map((image, index) => (
-            <div
-              key={image}
-              className={`group overflow-hidden ${
-                index === 0 ? "sm:col-span-2 lg:col-span-2" : ""
-              }`}
-            >
-              <img
-                src={image}
-                alt={`Open Sky wedding portfolio ${index + 1}`}
-                className="h-[300px] w-full object-cover transition duration-700 group-hover:scale-105 sm:h-[360px]"
-              />
-            </div>
-          ))}
+        <div className="mx-auto grid max-w-5xl grid-cols-1 gap-5 md:grid-cols-2">
+          <div className="overflow-hidden border border-white/10">
+            <img
+              src="/images/wedding-hero.webp"
+              alt="Open Sky wedding photography"
+              className="h-[380px] w-full object-cover object-center"
+            />
+          </div>
+
+          <div className="overflow-hidden border border-white/10">
+            <img
+              src="/images/wedding-portfolio-1.png"
+              alt="Open Sky wedding photography"
+              className="h-[380px] w-full object-cover object-center"
+            />
+          </div>
         </div>
       </section>
 
