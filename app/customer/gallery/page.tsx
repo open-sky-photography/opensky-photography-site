@@ -15,6 +15,7 @@ export default function CustomerGallery() {
   const [savingId, setSavingId] = useState<number | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
   const selectedCount = photos.filter((p) => p.selected).length;
   const remaining = Math.max(limit - selectedCount, 0);
@@ -125,6 +126,36 @@ export default function CustomerGallery() {
     }
   }
 
+  function closePreview() {
+    setActiveIndex(null);
+  }
+
+  function showPrevious() {
+    if (activeIndex === null || photos.length === 0) return;
+    setActiveIndex((activeIndex - 1 + photos.length) % photos.length);
+  }
+
+  function showNext() {
+    if (activeIndex === null || photos.length === 0) return;
+    setActiveIndex((activeIndex + 1) % photos.length);
+  }
+
+  useEffect(() => {
+    if (activeIndex === null) return;
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") closePreview();
+      if (event.key === "ArrowLeft") showPrevious();
+      if (event.key === "ArrowRight") showNext();
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [activeIndex, photos.length]);
+
+  const activePhoto =
+    activeIndex !== null ? photos[activeIndex] : null;
+
   return (
     <main style={{ padding: 20, fontFamily: "Arial", maxWidth: 1200, margin: "auto" }}>
       <h1>Open Sky Photography</h1>
@@ -160,9 +191,20 @@ export default function CustomerGallery() {
       {message && <p>{message}</p>}
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))", gap: 15 }}>
-        {photos.map((photo) => (
+        {photos.map((photo, index) => (
           <div key={photo.id} style={{ border: "1px solid #ddd", padding: 10, borderRadius: 10 }}>
-            <img src={photo.url} alt="Wedding photo" style={{ width: "100%", borderRadius: 8 }} />
+            <img
+              src={photo.url}
+              alt="Wedding photo"
+              onClick={() => setActiveIndex(index)}
+              style={{
+                width: "100%",
+                height: 180,
+                objectFit: "cover",
+                borderRadius: 8,
+                cursor: "zoom-in",
+              }}
+            />
 
             <button
               onClick={() => togglePhoto(photo)}
@@ -174,6 +216,122 @@ export default function CustomerGallery() {
           </div>
         ))}
       </div>
+
+      {activePhoto && (
+        <div
+          onClick={closePreview}
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 9999,
+            background: "rgba(0,0,0,0.95)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: 20,
+          }}
+        >
+          <button
+            onClick={closePreview}
+            style={{
+              position: "absolute",
+              top: 15,
+              right: 20,
+              background: "transparent",
+              color: "white",
+              border: "none",
+              fontSize: 36,
+              cursor: "pointer",
+            }}
+          >
+            ×
+          </button>
+
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              showPrevious();
+            }}
+            style={{
+              position: "absolute",
+              left: 10,
+              background: "#333",
+              color: "white",
+              border: "none",
+              borderRadius: 8,
+              padding: "12px 16px",
+              fontSize: 24,
+              cursor: "pointer",
+            }}
+          >
+            ❮
+          </button>
+
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              textAlign: "center",
+              maxWidth: "85%",
+              maxHeight: "90vh",
+            }}
+          >
+            <img
+              src={activePhoto.url}
+              alt="Full size wedding photo"
+              style={{
+                maxWidth: "100%",
+                maxHeight: "75vh",
+                objectFit: "contain",
+                borderRadius: 8,
+              }}
+            />
+
+            <p style={{ color: "white" }}>
+              Photo {activeIndex! + 1} / {photos.length}
+            </p>
+
+            <button
+              onClick={() => togglePhoto(activePhoto)}
+              disabled={submitted || savingId !== null || submitting}
+              style={{
+                padding: "12px 25px",
+                border: "none",
+                borderRadius: 8,
+                background: activePhoto.selected ? "green" : "#2563eb",
+                color: "white",
+                fontWeight: "bold",
+                cursor: "pointer",
+              }}
+            >
+              {savingId === activePhoto.id
+                ? "Saving..."
+                : activePhoto.selected
+                  ? "Selected ✓"
+                  : "Select Photo"}
+            </button>
+          </div>
+
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              showNext();
+            }}
+            style={{
+              position: "absolute",
+              right: 10,
+              background: "#333",
+              color: "white",
+              border: "none",
+              borderRadius: 8,
+              padding: "12px 16px",
+              fontSize: 24,
+              cursor: "pointer",
+            }}
+          >
+            ❯
+          </button>
+        </div>
+      )}
     </main>
   );
 }
