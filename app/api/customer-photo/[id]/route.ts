@@ -1,8 +1,10 @@
+
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { createClient } from "@supabase/supabase-js";
 import { createHmac, timingSafeEqual } from "crypto";
 import sharp from "sharp";
+
 type CustomerSession = {
   customerId: number;
   exp: number;
@@ -114,19 +116,21 @@ export async function GET(
     }
 
     const watermark = Buffer.from(`
-      <svg width="1200" height="180">
+      <svg width="1200" height="180" xmlns="http://www.w3.org/2000/svg">
+        <rect width="1200" height="180" fill="none"/>
         <text
           x="600"
           y="110"
           font-size="58"
-          font-family="Arial"
+          font-family="sans-serif"
           font-weight="bold"
           text-anchor="middle"
           fill="white"
-          fill-opacity="0.65"
+          fill-opacity="0.70"
           stroke="black"
-          stroke-opacity="0.35"
+          stroke-opacity="0.60"
           stroke-width="2"
+          paint-order="stroke"
         >OPEN SKY PHOTOGRAPHY</text>
       </svg>
     `);
