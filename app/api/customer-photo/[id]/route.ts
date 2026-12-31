@@ -1,9 +1,9 @@
-
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { createClient } from "@supabase/supabase-js";
 import { createHmac, timingSafeEqual } from "crypto";
 import sharp from "sharp";
+import { createCanvas } from "@napi-rs/canvas";
 
 type CustomerSession = {
   customerId: number;
@@ -115,25 +115,21 @@ export async function GET(
       return new NextResponse("Photo too large", { status: 413 });
     }
 
-    const watermark = Buffer.from(`
-      <svg width="1200" height="180" xmlns="http://www.w3.org/2000/svg">
-        <rect width="1200" height="180" fill="none"/>
-        <text
-          x="600"
-          y="110"
-          font-size="58"
-          font-family="sans-serif"
-          font-weight="bold"
-          text-anchor="middle"
-          fill="white"
-          fill-opacity="0.70"
-          stroke="black"
-          stroke-opacity="0.60"
-          stroke-width="2"
-          paint-order="stroke"
-        >OPEN SKY PHOTOGRAPHY</text>
-      </svg>
-    `);
+    // Create watermark using Canvas
+    const canvas = createCanvas(1200, 180);
+    const ctx = canvas.getContext("2d");
+
+    ctx.font = "bold 58px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = "rgba(0, 0, 0, 0.75)";
+    ctx.fillStyle = "rgba(255, 255, 255, 0.82)";
+
+    ctx.strokeText("OPEN SKY PHOTOGRAPHY", 600, 90);
+    ctx.fillText("OPEN SKY PHOTOGRAPHY", 600, 90);
+
+    const watermark = canvas.toBuffer("image/png");
 
     const preview = await sharp(originalBuffer)
       .rotate()
