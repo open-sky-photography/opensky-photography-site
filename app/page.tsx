@@ -2,20 +2,17 @@ const services = [
   {
     title: "Wedding Photography",
     subtitle: "Beautiful moments, captured forever",
-    image:
-      "https://images.unsplash.com/photo-1519741497674-611481863552?w=1000",
+    image: "/images/wedding-portfolio-1.png",
   },
   {
     title: "Wedding Cinematography",
     subtitle: "Your story in cinematic frames",
-    image:
-      "https://images.unsplash.com/photo-1537633552985-df8429e8048b?w=1000",
+    image: "/images/wedding-portfolio-2.png",
   },
   {
     title: "Pre Wedding Shoot",
     subtitle: "Celebrate your love story",
-    image:
-      "https://images.unsplash.com/photo-1532712938310-34cb3982ef74?w=1000",
+    image: "/images/wedding-portfolio-3.png",
   },
 ];
 
@@ -23,203 +20,292 @@ export default function HomePage() {
   return (
     <main className="min-h-screen overflow-hidden bg-[#080808] text-white">
       {/* Navigation */}
-      <nav className="relative z-20 mx-auto flex max-w-7xl items-center justify-between px-6 py-6">
-        <a href="/" className="text-xl font-bold tracking-[0.2em] text-[#d6b36a]">
-          OPEN SKY
-          <span className="block text-[10px] tracking-[0.45em] text-white">
-            PHOTOGRAPHY
-          </span>
-        </a>
+      <header className="relative z-20 border-b border-[#c9a45c]/20 bg-black/90">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-5">
+          <a href="/" className="leading-tight">
+            <span className="block text-xl font-bold tracking-[0.18em] text-[#d7b56d] sm:text-2xl">
+              OPEN SKY
+            </span>
+            <span className="text-[10px] tracking-[0.38em] text-white sm:text-xs">
+              PHOTOGRAPHY
+            </span>
+          </a>
 
-        <div className="flex items-center gap-5 text-sm">
-          <a href="#services" className="hidden transition hover:text-[#d6b36a] sm:block">
-            Services
-          </a>
-          <a href="#contact" className="hidden transition hover:text-[#d6b36a] sm:block">
-            Contact
-          </a>
+          <nav className="hidden items-center gap-8 text-sm text-white/80 md:flex">
+            <a href="#home" className="transition hover:text-[#d7b56d]">
+              Home
+            </a>
+            <a href="#about" className="transition hover:text-[#d7b56d]">
+              About
+            </a>
+            <a href="#services" className="transition hover:text-[#d7b56d]">
+              Services
+            </a>
+            <a href="#contact" className="transition hover:text-[#d7b56d]">
+              Contact
+            </a>
+          </nav>
+
           <a
             href="/login"
-            className="rounded-full border border-[#d6b36a] px-5 py-2 text-[#d6b36a] transition hover:bg-[#d6b36a] hover:text-black"
+            className="rounded-full border border-[#c9a45c] px-4 py-2 text-xs font-semibold text-[#d7b56d] transition hover:bg-[#c9a45c] hover:text-black sm:px-6 sm:text-sm"
           >
             Admin Login
           </a>
         </div>
-      </nav>
+      </header>
 
-      {/* Premium Hero Banner */}
+      {/* Hero */}
       <section
-        className="relative flex min-h-[720px] items-center justify-center bg-cover bg-center px-6 py-24 text-center md:min-h-[820px]"
+        id="home"
+        className="relative flex min-h-[650px] items-center bg-cover bg-center sm:min-h-[760px]"
         style={{
           backgroundImage:
-            "linear-gradient(90deg,rgba(0,0,0,.78),rgba(0,0,0,.35),rgba(0,0,0,.75)),linear-gradient(0deg,#080808 0%,transparent 35%),url('https://images.unsplash.com/photo-1519741497674-611481863552?w=2000')",
+            "linear-gradient(90deg, rgba(0,0,0,0.88), rgba(0,0,0,0.48), rgba(0,0,0,0.18)), url('/images/wedding-hero.webp')",
         }}
       >
-        <div className="absolute inset-5 rounded-2xl border border-[#d6b36a]/30 md:inset-8" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#080808] via-transparent to-black/20" />
 
-        <div className="relative z-10 mx-auto max-w-5xl">
-          <div className="mb-8 inline-block border-y border-[#d6b36a]/60 px-6 py-3">
-            <p className="text-xs uppercase tracking-[0.35em] text-[#e0bd78] md:text-sm">
-              Wedding Photography & Cinematography
+        <div className="relative mx-auto w-full max-w-7xl px-6 py-24">
+          <div className="max-w-3xl">
+            <p className="mb-5 text-xs font-semibold uppercase tracking-[0.45em] text-[#d7b56d] sm:text-sm">
+              Wedding Photography & Videography
             </p>
+
+            <h1 className="text-5xl font-bold leading-[1.08] sm:text-7xl lg:text-8xl">
+              Every Moment
+              <span className="mt-2 block text-[#d7b56d]">
+                Tells a Story
+              </span>
+            </h1>
+
+            <p className="mt-7 max-w-xl text-base leading-8 text-white/75 sm:text-lg">
+              We capture your beautiful wedding moments and turn them into
+              memories that stay with you forever.
+            </p>
+
+            <div className="mt-10 flex flex-wrap gap-4">
+              <a
+                href="https://wa.me/916299844034"
+                target="_blank"
+                rel="noreferrer"
+                className="rounded-full bg-[#c9a45c] px-8 py-4 text-sm font-bold text-black transition hover:bg-[#e2c47f]"
+              >
+                Book Your Shoot
+              </a>
+
+              <a
+                href="#portfolio"
+                className="rounded-full border border-white/60 px-8 py-4 text-sm font-semibold transition hover:border-[#d7b56d] hover:text-[#d7b56d]"
+              >
+                Explore Our Work
+              </a>
+            </div>
           </div>
-
-          <h1 className="text-5xl font-semibold leading-tight tracking-wide md:text-7xl lg:text-8xl">
-            Every Moment
-            <span className="mt-2 block font-serif italic text-[#e0bd78]">
-              Tells a Story
-            </span>
-          </h1>
-
-          <div className="mx-auto mt-8 h-[2px] w-24 bg-[#d6b36a]" />
-
-          <p className="mx-auto mt-8 max-w-2xl text-base leading-8 text-gray-200 md:text-xl">
-            We capture your beautiful wedding moments and turn them into
-            timeless memories that you will cherish forever.
-          </p>
-
-          <div className="mt-12 flex flex-wrap justify-center gap-5">
-            <a
-              href="https://wa.me/916299844034"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="rounded-full bg-[#d6b36a] px-9 py-4 font-bold text-black shadow-lg transition duration-300 hover:scale-105 hover:bg-white"
-            >
-              Book Your Shoot
-            </a>
-
-            <a
-              href="#services"
-              className="rounded-full border border-white/80 px-9 py-4 font-semibold transition duration-300 hover:border-[#d6b36a] hover:bg-[#d6b36a] hover:text-black"
-            >
-              Explore Our Work
-            </a>
-          </div>
-
-          <p className="mt-16 text-xs tracking-[0.4em] text-[#e0bd78]">
-            CREATING MEMORIES SINCE FOREVER
-          </p>
         </div>
 
-        <div className="absolute bottom-8 left-1/2 hidden -translate-x-1/2 text-xs tracking-[0.3em] text-white/60 md:block">
-          SCROLL TO EXPLORE
+        <div className="absolute bottom-8 right-6 hidden text-right md:block">
+          <p className="text-xs tracking-[0.35em] text-[#d7b56d]">
+            CAPTURING LOVE
+          </p>
+          <p className="mt-2 text-xs tracking-[0.2em] text-white/60">
+            CREATING MEMORIES
+          </p>
         </div>
       </section>
 
       {/* About */}
-      <section className="mx-auto max-w-5xl px-6 py-28 text-center">
-        <p className="mb-5 text-sm tracking-[0.35em] text-[#d6b36a]">
-          WELCOME TO OPEN SKY
-        </p>
+      <section id="about" className="mx-auto max-w-7xl px-6 py-24">
+        <div className="grid items-center gap-12 md:grid-cols-2">
+          <div>
+            <p className="mb-4 text-xs font-semibold uppercase tracking-[0.4em] text-[#d7b56d]">
+              About Open Sky
+            </p>
 
-        <h2 className="text-3xl font-bold md:text-5xl">
-          We Capture Emotions,
-          <span className="mt-2 block font-serif italic text-[#d6b36a]">
-            Not Just Photographs
-          </span>
-        </h2>
+            <h2 className="text-4xl font-bold leading-tight sm:text-5xl">
+              Your Story.
+              <span className="block text-[#d7b56d]">Our Passion.</span>
+            </h2>
 
-        <p className="mx-auto mt-8 max-w-3xl leading-8 text-gray-400">
-          From the first smile to the most unforgettable wedding moments,
-          Open Sky Photography captures every beautiful detail with creativity,
-          passion and perfection.
-        </p>
+            <p className="mt-7 leading-8 text-white/65">
+              At Open Sky Photography, we believe every wedding has a unique
+              story. Our aim is to capture every emotion, every celebration
+              and every special moment with creativity and care.
+            </p>
+
+            <p className="mt-4 leading-8 text-white/65">
+              From wedding photography to cinematic films and pre-wedding
+              shoots, we help you preserve memories for a lifetime.
+            </p>
+
+            <a
+              href="https://wa.me/916299844034"
+              target="_blank"
+              rel="noreferrer"
+              className="mt-8 inline-block border-b border-[#d7b56d] pb-2 text-sm font-semibold text-[#d7b56d]"
+            >
+              Talk To Our Team →
+            </a>
+          </div>
+
+          <div className="relative">
+            <div className="absolute -bottom-4 -right-4 h-full w-full border border-[#c9a45c]/50" />
+            <img
+              src="/images/wedding-portfolio-1.png"
+              alt="Open Sky wedding photography"
+              className="relative h-[420px] w-full object-cover"
+            />
+          </div>
+        </div>
       </section>
 
       {/* Services */}
-      <section id="services" className="bg-[#111111] px-6 py-24">
+      <section id="services" className="bg-[#101010] px-6 py-24">
         <div className="mx-auto max-w-7xl">
           <div className="mb-14 text-center">
-            <p className="mb-4 text-sm tracking-[0.35em] text-[#d6b36a]">
-              WHAT WE DO
+            <p className="mb-4 text-xs font-semibold uppercase tracking-[0.4em] text-[#d7b56d]">
+              What We Do
             </p>
-            <h2 className="text-3xl font-bold md:text-5xl">
-              Our Photography Services
+            <h2 className="text-4xl font-bold sm:text-5xl">
+              Our <span className="text-[#d7b56d]">Services</span>
             </h2>
+            <p className="mx-auto mt-5 max-w-2xl text-sm leading-7 text-white/55">
+              Every celebration deserves to be remembered beautifully.
+            </p>
           </div>
 
-          <div className="grid gap-8 md:grid-cols-3">
+          <div className="grid gap-7 md:grid-cols-3">
             {services.map((service) => (
-              <article
+              <div
                 key={service.title}
-                className="group overflow-hidden rounded-2xl border border-white/10 bg-black"
+                className="group overflow-hidden border border-white/10 bg-[#080808]"
               >
-                <div
-                  className="h-80 bg-cover bg-center transition duration-700 group-hover:scale-105"
-                  style={{ backgroundImage: `url('${service.image}')` }}
-                />
+                <div className="overflow-hidden">
+                  <img
+                    src={service.image}
+                    alt={service.title}
+                    className="h-[340px] w-full object-cover transition duration-700 group-hover:scale-105"
+                  />
+                </div>
 
-                <div className="bg-black p-7">
-                  <h3 className="text-xl font-bold text-[#d6b36a]">
+                <div className="p-7">
+                  <h3 className="text-xl font-bold text-[#d7b56d]">
                     {service.title}
                   </h3>
-                  <p className="mt-3 text-sm text-gray-400">
+                  <p className="mt-3 text-sm text-white/55">
                     {service.subtitle}
                   </p>
                 </div>
-              </article>
+              </div>
             ))}
           </div>
         </div>
       </section>
 
+      {/* Portfolio */}
+      <section id="portfolio" className="mx-auto max-w-7xl px-6 py-24">
+        <div className="mb-12 text-center">
+          <p className="mb-4 text-xs font-semibold uppercase tracking-[0.4em] text-[#d7b56d]">
+            Our Photography
+          </p>
+          <h2 className="text-4xl font-bold sm:text-5xl">
+            Beautiful <span className="text-[#d7b56d]">Memories</span>
+          </h2>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {[
+            "/images/wedding-hero.webp",
+            "/images/wedding-portfolio-1.png",
+            "/images/wedding-portfolio-2.png",
+            "/images/wedding-portfolio-3.png",
+          ].map((image, index) => (
+            <div
+              key={image}
+              className={`group overflow-hidden ${
+                index === 0 ? "sm:col-span-2 lg:col-span-2" : ""
+              }`}
+            >
+              <img
+                src={image}
+                alt={`Open Sky wedding portfolio ${index + 1}`}
+                className="h-[300px] w-full object-cover transition duration-700 group-hover:scale-105 sm:h-[360px]"
+              />
+            </div>
+          ))}
+        </div>
+      </section>
+
       {/* Customer Gallery */}
-      <section className="px-6 py-28 text-center">
-        <p className="mb-5 text-sm tracking-[0.35em] text-[#d6b36a]">
-          YOUR MEMORIES
+      <section className="border-y border-[#c9a45c]/20 bg-[#111] px-6 py-20 text-center">
+        <p className="mb-4 text-xs font-semibold uppercase tracking-[0.4em] text-[#d7b56d]">
+          For Our Customers
         </p>
 
-        <h2 className="text-3xl font-bold md:text-5xl">
-          Your Wedding Gallery
+        <h2 className="text-3xl font-bold sm:text-5xl">
+          Your Wedding <span className="text-[#d7b56d]">Gallery</span>
         </h2>
 
-        <p className="mx-auto mt-6 max-w-xl leading-8 text-gray-400">
-          Already our customer? Open your private wedding gallery and select
-          your favourite photographs.
+        <p className="mx-auto mt-5 max-w-xl leading-7 text-white/60">
+          Open your private gallery using your access code, view your photos
+          and select your favourite memories.
         </p>
 
         <a
           href="/customer"
-          className="mt-9 inline-block rounded-full bg-[#d6b36a] px-9 py-4 font-bold text-black transition hover:scale-105 hover:bg-white"
+          className="mt-8 inline-block rounded-full bg-[#c9a45c] px-9 py-4 text-sm font-bold text-black transition hover:bg-[#e2c47f]"
         >
-          Open Photo Selection
+          Open Customer Gallery
         </a>
       </section>
 
       {/* Contact */}
-      <section
-        id="contact"
-        className="border-t border-white/10 bg-[#111111] px-6 py-24 text-center"
-      >
-        <p className="mb-5 text-sm tracking-[0.35em] text-[#d6b36a]">
-          LET'S CREATE MEMORIES
+      <section id="contact" className="mx-auto max-w-7xl px-6 py-24">
+        <div className="text-center">
+          <p className="mb-4 text-xs font-semibold uppercase tracking-[0.4em] text-[#d7b56d]">
+            Get In Touch
+          </p>
+
+          <h2 className="text-4xl font-bold sm:text-5xl">
+            Let’s Capture Your <span className="text-[#d7b56d]">Story</span>
+          </h2>
+
+          <p className="mt-6 text-white/60">
+            Make your special moments unforgettable with Open Sky Photography.
+          </p>
+
+          <div className="mt-10 flex flex-col items-center gap-4 text-white/80">
+            <a href="tel:9380315753" className="hover:text-[#d7b56d]">
+              9380315753
+            </a>
+            <a href="tel:6299844034" className="hover:text-[#d7b56d]">
+              6299844034
+            </a>
+            <p className="text-sm">
+              Jehanabad · Bihar Sharif · Nalanda · Islampur
+            </p>
+          </div>
+
+          <a
+            href="https://wa.me/916299844034"
+            target="_blank"
+            rel="noreferrer"
+            className="mt-9 inline-block rounded-full border border-[#c9a45c] px-9 py-4 text-sm font-bold text-[#d7b56d] transition hover:bg-[#c9a45c] hover:text-black"
+          >
+            Message Open Sky Photography on WhatsApp
+          </a>
+        </div>
+      </section>
+
+      {/* Bottom */}
+      <footer className="border-t border-white/10 bg-black px-6 py-8 text-center">
+        <p className="text-sm font-bold tracking-[0.25em] text-[#d7b56d]">
+          OPEN SKY PHOTOGRAPHY
         </p>
-
-        <h2 className="text-3xl font-bold md:text-5xl">
-          Book Your Special Day
-        </h2>
-
-        <p className="mt-7 text-gray-400">
+        <p className="mt-3 text-xs text-white/40">
           Wedding Photography & Videography
         </p>
-
-        <p className="mt-6 text-xl font-semibold tracking-wider">
-          9380315753 | 6299844034
-        </p>
-
-        <p className="mt-4 text-sm text-gray-400">
-          Jehanabad · Bihar Sharif · Nalanda · Islampur
-        </p>
-
-        <a
-          href="https://wa.me/916299844034"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="mt-9 inline-block rounded-full bg-[#d6b36a] px-9 py-4 font-bold text-black transition hover:bg-white"
-        >
-          Contact on WhatsApp
-        </a>
-      </section>
+      </footer>
     </main>
   );
 }
