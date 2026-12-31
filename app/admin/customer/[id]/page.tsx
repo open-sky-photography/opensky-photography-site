@@ -11,6 +11,7 @@ type Customer = {
   event_name: string;
   event_date: string;
   selection_limit: number;
+  access_code: string;
 };
 
 type Photo = {
@@ -85,6 +86,40 @@ function CustomerGallery() {
   useEffect(() => {
     if (customerId) loadGallery();
   }, [customerId]);
+
+  function shareOnWhatsApp() {
+    if (!customer) return;
+
+    const phone = customer.mobile.replace(/\D/g, "");
+    const whatsappNumber =
+      phone.length === 10 ? "91" + phone : phone;
+
+    if (!whatsappNumber) {
+      setMessage("Customer mobile number nahi mila.");
+      return;
+    }
+
+    if (!customer.access_code) {
+      setMessage("Customer Access Code nahi mila.");
+      return;
+    }
+
+    const galleryLink =
+      `${window.location.origin}/customer`;
+
+    const whatsappMessage =
+      `Namaste ${customer.customer_name} ji!\n\n` +
+      `Aapki Open Sky Photography ki photo gallery taiyar hai.\n\n` +
+      `Gallery Link: ${galleryLink}\n` +
+      `Access Code: ${customer.access_code}\n\n` +
+      `Link kholkar Access Code daaliye aur apni photos select kijiye.\n\n` +
+      `Thank you!\nOpen Sky Photography`;
+
+    const whatsappUrl =
+      `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(whatsappMessage)}`;
+
+    window.open(whatsappUrl, "_blank");
+  }
 
   async function toggleSelection(photo: Photo) {
     if (!customer) return;
@@ -194,9 +229,17 @@ function CustomerGallery() {
             <p>Event: {customer.event_name}</p>
             <p>Date: {customer.event_date}</p>
             <p>Selection Limit: {customer.selection_limit}</p>
+
             <p className="mt-2 font-bold text-green-700">
               Selected Photos: {selectedCount}/{customer.selection_limit}
             </p>
+
+            <button
+              onClick={shareOnWhatsApp}
+              className="mt-4 rounded-lg bg-green-600 px-5 py-3 font-bold text-white hover:bg-green-700"
+            >
+              Share Gallery on WhatsApp
+            </button>
           </div>
         )}
 
