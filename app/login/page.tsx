@@ -29,7 +29,7 @@ export default function AdminLogin() {
       return;
     }
 
-    router.replace("/");
+    router.replace("/admin");
   }
 
   return (
@@ -77,3 +77,4 @@ export default function AdminLogin() {
     </main>
   );
 }
+
