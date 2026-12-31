@@ -28,21 +28,13 @@ async function getCustomerId(): Promise<number> {
   const cookieStore = await cookies();
   const token = cookieStore.get("customer_session")?.value;
 
-  if (!token) {
-    throw new Error("Login required");
-  }
+  if (!token) throw new Error("Login required");
 
   const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-  if (!secret) {
-    throw new Error("Server configuration missing");
-  }
+  if (!secret) throw new Error("Server configuration missing");
 
   const parts = token.split(".");
-
-  if (parts.length !== 2) {
-    throw new Error("Invalid session");
-  }
+  if (parts.length !== 2) throw new Error("Invalid session");
 
   const [payload, signature] = parts;
 
@@ -64,7 +56,7 @@ async function getCustomerId(): Promise<number> {
   try {
     session = JSON.parse(
       Buffer.from(payload, "base64url").toString("utf8")
-    ) as CustomerSession;
+    );
   } catch {
     throw new Error("Invalid session");
   }
@@ -92,43 +84,32 @@ export async function GET() {
       .eq("id", customerId)
       .single();
 
-    if (customerError) {
-      throw customerError;
-    }
+    if (customerError) throw customerError;
 
     const { data: photos, error: photoError } = await supabase
       .from("photo_selections")
-      .select("id, photo_path, selected")
+      .select("id, selected")
       .eq("customer_id", customerId)
       .order("id", { ascending: false });
 
-    if (photoError) {
-      throw photoError;
-    }
+    if (photoError) throw photoError;
 
-    const result = await Promise.all(
-      (photos || []).map(async (photo) => {
-        const { data, error } = await supabase.storage
-          .from("Open Sky Photography")
-          .createSignedUrl(photo.photo_path, 3600);
-
-        if (error || !data) {
-          return null;
-        }
-
-        return {
+    return NextResponse.json(
+      {
+        photos: (photos || []).map((photo) => ({
           id: photo.id,
-          url: data.signedUrl,
+          url: `/api/customer-photo/${photo.id}`,
           selected: photo.selected ?? false,
-        };
-      })
+        })),
+        limit: customer.selection_limit ?? 220,
+        submitted: customer.selection_submitted ?? false,
+      },
+      {
+        headers: {
+          "Cache-Control": "private, no-store",
+        },
+      }
     );
-
-    return NextResponse.json({
-      photos: result.filter((photo) => photo !== null),
-      limit: customer.selection_limit ?? 220,
-      submitted: customer.selection_submitted ?? false,
-    });
   } catch (error) {
     console.error("Gallery GET error:", error);
 
@@ -165,9 +146,7 @@ export async function POST(request: Request) {
       .eq("id", customerId)
       .single();
 
-    if (customerError) {
-      throw customerError;
-    }
+    if (customerError) throw customerError;
 
     if (customer.selection_submitted) {
       return NextResponse.json(
@@ -183,9 +162,7 @@ export async function POST(request: Request) {
         .eq("customer_id", customerId)
         .eq("selected", true);
 
-      if (countError) {
-        throw countError;
-      }
+      if (countError) throw countError;
 
       if (!count || count < 1) {
         return NextResponse.json(
@@ -205,9 +182,7 @@ export async function POST(request: Request) {
         .select("id")
         .maybeSingle();
 
-      if (updateError) {
-        throw updateError;
-      }
+      if (updateError) throw updateError;
 
       if (!updated) {
         return NextResponse.json(
@@ -244,9 +219,7 @@ export async function POST(request: Request) {
         .eq("customer_id", customerId)
         .eq("selected", true);
 
-      if (countError) {
-        throw countError;
-      }
+      if (countError) throw countError;
 
       const limit = customer.selection_limit ?? 220;
 
@@ -266,9 +239,7 @@ export async function POST(request: Request) {
       .select("id, selected")
       .maybeSingle();
 
-    if (updateError) {
-      throw updateError;
-    }
+    if (updateError) throw updateError;
 
     if (!updatedPhoto) {
       return NextResponse.json(
