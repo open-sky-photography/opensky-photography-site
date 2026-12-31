@@ -1,4 +1,3 @@
-
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 
@@ -26,7 +25,6 @@ async function verifyAdmin(request: NextRequest) {
   if (!token) return null;
 
   const authClient = createClient(url, anonKey);
-
   const { data, error } = await authClient.auth.getUser(token);
 
   if (error || data.user?.id !== ADMIN_ID) {
@@ -50,7 +48,7 @@ export async function GET(request: NextRequest) {
     const { data: customers, error: customerError } = await supabase
       .from("customers")
       .select(
-        "id, customer_name, mobile, event_name, event_date, selection_limit"
+        "id, customer_name, mobile, event_name, event_date, selection_limit, selection_submitted, submitted_at"
       )
       .order("id", { ascending: false });
 
