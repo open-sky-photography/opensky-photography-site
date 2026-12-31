@@ -1,3 +1,4 @@
+
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { createClient } from "@supabase/supabase-js";
@@ -90,48 +91,36 @@ export async function GET(
 
     const supabase = getSupabase();
 
-    const { data: photo, error: photoError } = await supabase
+    const { data: photo, error } = await supabase
       .from("photo_selections")
       .select("photo_path")
       .eq("id", photoId)
       .eq("customer_id", customerId)
       .single();
 
-    if (photoError || !photo) {
+    if (error || !photo) {
       return new NextResponse("Photo not found", { status: 404 });
     }
 
-    const { data: file, error: downloadError } = await supabase.storage
-      .from("Open Sky Photography")
-      .download(photo.photo_path);
+    const { data: file, error: downloadError } =
+      await supabase.storage
+        .from("Open Sky Photography")
+        .download(photo.photo_path);
 
     if (downloadError || !file) {
       throw new Error("Original photo download failed");
     }
 
-    const originalBuffer = Buffer.from(await file.arrayBuffer());
+    const originalBuffer = Buffer.from(
+      await file.arrayBuffer()
+    );
 
     if (originalBuffer.length > 20 * 1024 * 1024) {
       return new NextResponse("Photo too large", { status: 413 });
     }
 
-    // Create watermark using Canvas
-    const canvas = createCanvas(1200, 180);
-    const ctx = canvas.getContext("2d");
-
-    ctx.font = "bold 58px sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = "rgba(0, 0, 0, 0.75)";
-    ctx.fillStyle = "rgba(255, 255, 255, 0.82)";
-
-    ctx.strokeText("OPEN SKY PHOTOGRAPHY", 600, 90);
-    ctx.fillText("OPEN SKY PHOTOGRAPHY", 600, 90);
-
-    const watermark = canvas.toBuffer("image/png");
-
-    const preview = await sharp(originalBuffer)
+    // Resize the original photo for customer preview.
+    const resizedBuffer = await sharp(originalBuffer)
       .rotate()
       .resize({
         width: 1600,
@@ -139,13 +128,59 @@ export async function GET(
         fit: "inside",
         withoutEnlargement: true,
       })
+      .png()
+      .toBuffer();
+
+    const metadata = await sharp(resizedBuffer).metadata();
+
+    const width = metadata.width || 1200;
+    const height = metadata.height || 1200;
+
+    // Create a transparent watermark using Canvas.
+    const canvas = createCanvas(width, height);
+    const ctx = canvas.getContext("2d");
+
+    const fontSize = Math.max(
+      24,
+      Math.round(width * 0.055)
+    );
+
+    ctx.font = `bold ${fontSize}px Arial`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.lineJoin = "round";
+
+    const centerX = width / 2;
+    const centerY = height / 2;
+
+    ctx.globalAlpha = 0.62;
+    ctx.lineWidth = Math.max(2, fontSize * 0.045);
+    ctx.strokeStyle = "black";
+    ctx.fillStyle = "white";
+
+    ctx.strokeText(
+      "OPEN SKY PHOTOGRAPHY",
+      centerX,
+      centerY
+    );
+
+    ctx.fillText(
+      "OPEN SKY PHOTOGRAPHY",
+      centerX,
+      centerY
+    );
+
+    const watermarkBuffer = canvas.toBuffer("image/png");
+
+    // Composite watermark over resized preview only.
+    const preview = await sharp(resizedBuffer)
       .composite([
         {
-          input: watermark,
-          gravity: "center",
+          input: watermarkBuffer,
+          blend: "over",
         },
       ])
-      .jpeg({ quality: 78 })
+      .jpeg({ quality: 82 })
       .toBuffer();
 
     return new NextResponse(new Uint8Array(preview), {
