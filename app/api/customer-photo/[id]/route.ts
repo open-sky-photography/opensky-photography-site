@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { createClient } from "@supabase/supabase-js";
 import { createHmac, timingSafeEqual } from "crypto";
 import sharp from "sharp";
-
+import { createCanvas } from "@napi-rs/canvas";
 
 type CustomerSession = {
   customerId: number;
@@ -139,33 +139,26 @@ export async function GET(
     const width = metadata.width || 1200;
     const height = metadata.height || 1200;
 
+    // Clean Canvas watermark without border or stroke.
     const fontSize = Math.max(24, Math.round(width * 0.045));
 
-    const watermarkSvg = `
-      <svg
-        width="${width}"
-        height="${height}"
-        xmlns="http://www.w3.org/2000/svg"
-      >
-        <text
-          x="50%"
-          y="50%"
-          text-anchor="middle"
-          dominant-baseline="central"
-          font-family="DejaVu Sans, Arial, sans-serif"
-          font-size="${fontSize}"
-          font-weight="bold"
-          fill="white"
-          fill-opacity="0.65"
-          stroke="black"
-          stroke-opacity="0.45"
-          stroke-width="1.5"
-          paint-order="stroke"
-        >OPEN SKY PHOTOGRAPHY</text>
-      </svg>
-    `;
+    const canvas = createCanvas(width, height);
+    const ctx = canvas.getContext("2d");
 
-    const watermarkBuffer = Buffer.from(watermarkSvg);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = `bold ${fontSize}px Arial`;
+
+    ctx.globalAlpha = 0.62;
+    ctx.fillStyle = "#ffffff";
+
+    ctx.fillText(
+      "OPEN SKY PHOTOGRAPHY",
+      width / 2,
+      height / 2
+    );
+
+    const watermarkBuffer = canvas.toBuffer("image/png");
 
     const preview = await sharp(resizedBuffer)
       .composite([
