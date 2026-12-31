@@ -11,6 +11,8 @@ type Customer = {
   event_name: string;
   event_date: string;
   selection_limit: number;
+  selection_submitted: boolean;
+  submitted_at: string | null;
 };
 
 type SelectedPhoto = {
@@ -181,6 +183,7 @@ export default function AdminDashboard() {
   return (
     <main className="min-h-screen bg-gray-100 p-4 text-gray-900">
       <div className="mx-auto max-w-5xl space-y-6">
+
         <header className="rounded-xl bg-gray-900 p-6 text-white">
           <h1 className="text-3xl font-bold">Open Sky Photography</h1>
           <p className="mt-2">Admin Dashboard</p>
@@ -271,6 +274,7 @@ export default function AdminDashboard() {
           <div className="space-y-4">
             {customers.map((customer) => (
               <article key={customer.id} className="rounded-xl border p-4">
+
                 <h3 className="text-lg font-bold">
                   {customer.customer_name}
                 </h3>
@@ -281,6 +285,23 @@ export default function AdminDashboard() {
                 <p>Date: {customer.event_date}</p>
                 <p>Selection Limit: {customer.selection_limit}</p>
                 <p>Selected Photos: {selectedCount(customer.id)}</p>
+
+                {customer.selection_submitted ? (
+                  <div className="mt-4 rounded-lg bg-green-100 p-3 font-bold text-green-800">
+                    ✓ FINAL SUBMITTED
+
+                    {customer.submitted_at && (
+                      <p className="mt-1 text-sm font-normal">
+                        Submitted:{" "}
+                        {new Date(customer.submitted_at).toLocaleString("en-IN")}
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <div className="mt-4 rounded-lg bg-orange-100 p-3 font-bold text-orange-800">
+                    PENDING - Photo Selection Not Submitted
+                  </div>
+                )}
 
                 <div className="mt-4 flex flex-wrap gap-2">
                   <button
