@@ -88,6 +88,44 @@ export async function POST(request: NextRequest) {
 
     const body = await request.json();
 
+    // Admin: Reopen customer photo selection
+    if (body.action === "reopen_selection") {
+      const customerId = Number(body.customer_id);
+
+      if (!Number.isSafeInteger(customerId) || customerId <= 0) {
+        return NextResponse.json(
+          { error: "Invalid customer ID." },
+          { status: 400 }
+        );
+      }
+
+      const { data: customer, error } = await supabase
+        .from("customers")
+        .update({
+          selection_submitted: false,
+          submitted_at: null,
+        })
+        .eq("id", customerId)
+        .select("id, customer_name, selection_submitted")
+        .maybeSingle();
+
+      if (error) throw error;
+
+      if (!customer) {
+        return NextResponse.json(
+          { error: "Customer nahi mila." },
+          { status: 404 }
+        );
+      }
+
+      return NextResponse.json({
+        success: true,
+        customer,
+        message: "Photo selection dobara open kar diya gaya hai.",
+      });
+    }
+
+    // Admin: Add new customer
     const customer_name = String(body.customer_name || "").trim();
     const mobile = String(body.mobile || "").trim();
     const event_name = String(body.event_name || "").trim();
@@ -133,10 +171,10 @@ export async function POST(request: NextRequest) {
       message: "Customer successfully added.",
     });
   } catch (error) {
-    console.error("Add customer error:", error);
+    console.error("Admin customers POST error:", error);
 
     return NextResponse.json(
-      { error: "Customer add nahi hua. Server error." },
+      { error: "Request complete nahi hua. Server error." },
       { status: 500 }
     );
   }

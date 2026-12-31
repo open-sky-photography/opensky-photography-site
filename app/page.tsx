@@ -34,6 +34,7 @@ export default function AdminDashboard() {
   const [accessCode, setAccessCode] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+  const [reopeningId, setReopeningId] = useState<number | null>(null);
 
   async function getToken() {
     const { data } = await supabase.auth.getSession();
@@ -123,6 +124,55 @@ export default function AdminDashboard() {
       setMessage("Customer add nahi hua. Dobara koshish kijiye.");
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function reopenSelection(customer: Customer) {
+    const confirmed = window.confirm(
+      `${customer.customer_name} ka photo selection dobara open karna hai? Pehle se selected photos safe rahengi.`
+    );
+
+    if (!confirmed) return;
+
+    setReopeningId(customer.id);
+    setMessage("");
+
+    try {
+      const token = await getToken();
+
+      if (!token) {
+        router.replace("/login");
+        return;
+      }
+
+      const response = await fetch("/api/admin-customers", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + token,
+        },
+        body: JSON.stringify({
+          action: "reopen_selection",
+          customer_id: customer.id,
+        }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        setMessage(result.error || "Selection reopen nahi hua.");
+        return;
+      }
+
+      setMessage(
+        `${customer.customer_name} ka photo selection dobara open ho gaya hai.`
+      );
+
+      await loadDashboard();
+    } catch {
+      setMessage("Selection reopen nahi hua. Dobara koshish kijiye.");
+    } finally {
+      setReopeningId(null);
     }
   }
 
@@ -296,6 +346,16 @@ export default function AdminDashboard() {
                         {new Date(customer.submitted_at).toLocaleString("en-IN")}
                       </p>
                     )}
+
+                    <button
+                      onClick={() => reopenSelection(customer)}
+                      disabled={reopeningId !== null}
+                      className="mt-3 rounded-lg bg-orange-600 px-4 py-2 font-bold text-white disabled:opacity-50"
+                    >
+                      {reopeningId === customer.id
+                        ? "Reopening..."
+                        : "REOPEN PHOTO SELECTION"}
+                    </button>
                   </div>
                 ) : (
                   <div className="mt-4 rounded-lg bg-orange-100 p-3 font-bold text-orange-800">
