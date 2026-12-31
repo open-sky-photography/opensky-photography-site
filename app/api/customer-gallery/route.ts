@@ -3,17 +3,46 @@ import { cookies } from "next/headers";
 import { createClient } from "@supabase/supabase-js";
 import { createHmac, timingSafeEqual } from "crypto";
 
-async function getCustomerId() {
+type CustomerSession = {
+  customerId: number;
+  exp: number;
+};
+
+function getSupabase() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+  if (!url || !key) {
+    throw new Error("Server configuration missing");
+  }
+
+  return createClient(url, key, {
+    auth: {
+      autoRefreshToken: false,
+      persistSession: false,
+    },
+  });
+}
+
+async function getCustomerId(): Promise<number> {
   const cookieStore = await cookies();
   const token = cookieStore.get("customer_session")?.value;
 
-  if (!token) throw new Error("Login required");
+  if (!token) {
+    throw new Error("Login required");
+  }
 
   const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!secret) throw new Error("Server configuration missing");
+
+  if (!secret) {
+    throw new Error("Server configuration missing");
+  }
 
   const parts = token.split(".");
-  if (parts.length !== 2) throw new Error("Invalid session");
+
+  if (parts.length !== 2) {
+    throw new Error("Invalid session");
+  }
 
   const [payload, signature] = parts;
 
@@ -30,30 +59,26 @@ async function getCustomerId() {
     throw new Error("Invalid session");
   }
 
-  const session = JSON.parse(
-    Buffer.from(payload, "base64url").toString("utf8")
-  );
+  let session: CustomerSession;
+
+  try {
+    session = JSON.parse(
+      Buffer.from(payload, "base64url").toString("utf8")
+    ) as CustomerSession;
+  } catch {
+    throw new Error("Invalid session");
+  }
 
   if (
-    !Number.isInteger(session.customerId) ||
+    !Number.isSafeInteger(session.customerId) ||
+    session.customerId <= 0 ||
     !Number.isFinite(session.exp) ||
     session.exp < Date.now()
   ) {
     throw new Error("Session expired");
   }
 
-  return session.customerId as number;
-}
-
-function getSupabase() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-  if (!url || !secret) {
-    throw new Error("Server configuration missing");
-  }
-
-  return createClient(url, secret);
+  return session.customerId;
 }
 
 export async function GET() {
@@ -67,40 +92,48 @@ export async function GET() {
       .eq("id", customerId)
       .single();
 
-    if (customerError) throw customerError;
+    if (customerError) {
+      throw customerError;
+    }
 
-    const { data, error } = await supabase
+    const { data: photos, error: photoError } = await supabase
       .from("photo_selections")
       .select("id, photo_path, selected")
-      .eq("customer_id", customerId);
+      .eq("customer_id", customerId)
+      .order("id", { ascending: false });
 
-    if (error) throw error;
+    if (photoError) {
+      throw photoError;
+    }
 
-    const photos = await Promise.all(
-      (data || []).map(async (photo) => {
-        const { data: signed, error: signError } =
-          await supabase.storage
-            .from("Open Sky Photography")
-            .createSignedUrl(photo.photo_path, 3600);
+    const result = await Promise.all(
+      (photos || []).map(async (photo) => {
+        const { data, error } = await supabase.storage
+          .from("Open Sky Photography")
+          .createSignedUrl(photo.photo_path, 3600);
 
-        if (signError || !signed) return null;
+        if (error || !data) {
+          return null;
+        }
 
         return {
           id: photo.id,
-          url: signed.signedUrl,
+          url: data.signedUrl,
           selected: photo.selected ?? false,
         };
       })
     );
 
     return NextResponse.json({
-      photos: photos.filter(Boolean),
+      photos: result.filter((photo) => photo !== null),
       limit: customer.selection_limit ?? 220,
       submitted: customer.selection_submitted ?? false,
     });
-  } catch {
+  } catch (error) {
+    console.error("Gallery GET error:", error);
+
     return NextResponse.json(
-      { error: "Session invalid hai. Dobara Login kijiye." },
+      { error: "Gallery load nahi hui. Dobara login kijiye." },
       { status: 401 }
     );
   }
@@ -111,48 +144,77 @@ export async function POST(request: Request) {
     const customerId = await getCustomerId();
     const supabase = getSupabase();
 
-    const body = await request.json();
+    let body: {
+      action?: string;
+      id?: number;
+      selected?: boolean;
+    };
 
-    // FINAL SUBMIT
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json(
+        { error: "Invalid request." },
+        { status: 400 }
+      );
+    }
+
+    const { data: customer, error: customerError } = await supabase
+      .from("customers")
+      .select("selection_limit, selection_submitted")
+      .eq("id", customerId)
+      .single();
+
+    if (customerError) {
+      throw customerError;
+    }
+
+    if (customer.selection_submitted) {
+      return NextResponse.json(
+        { error: "Final Submit ho chuka hai. Selection locked hai." },
+        { status: 403 }
+      );
+    }
+
     if (body.action === "submit") {
-      const { data: customer, error: customerError } = await supabase
-        .from("customers")
-        .select("selection_submitted")
-        .eq("id", customerId)
-        .single();
+      const { count, error: countError } = await supabase
+        .from("photo_selections")
+        .select("id", { count: "exact", head: true })
+        .eq("customer_id", customerId)
+        .eq("selected", true);
 
-      if (customerError) throw customerError;
-
-      if (customer.selection_submitted) {
-        return NextResponse.json(
-          { error: "Selection pehle hi submit ho chuka hai." },
-          { status: 400 }
-        );
+      if (countError) {
+        throw countError;
       }
 
-      const { data: selectedPhotos, error: selectedError } =
-        await supabase
-          .from("photo_selections")
-          .select("id")
-          .eq("customer_id", customerId)
-          .eq("selected", true);
-
-      if (selectedError) throw selectedError;
-
-      if (!selectedPhotos || selectedPhotos.length === 0) {
+      if (!count || count < 1) {
         return NextResponse.json(
           { error: "Pehle kam se kam ek photo select kijiye." },
           { status: 400 }
         );
       }
 
-      const { error: updateError } = await supabase
+      const { data: updated, error: updateError } = await supabase
         .from("customers")
-        .update({ selection_submitted: true })
+        .update({
+          selection_submitted: true,
+          submitted_at: new Date().toISOString(),
+        })
         .eq("id", customerId)
-        .eq("selection_submitted", false);
+        .eq("selection_submitted", false)
+        .select("id")
+        .maybeSingle();
 
-      if (updateError) throw updateError;
+      if (updateError) {
+        throw updateError;
+      }
+
+      if (!updated) {
+        return NextResponse.json(
+          { error: "Selection pehle hi submit ho chuka hai." },
+          { status: 409 }
+        );
+      }
 
       return NextResponse.json({
         success: true,
@@ -161,7 +223,6 @@ export async function POST(request: Request) {
       });
     }
 
-    // NORMAL PHOTO SELECTION
     const id = Number(body.id);
     const selected = body.selected;
 
@@ -176,21 +237,6 @@ export async function POST(request: Request) {
       );
     }
 
-    const { data: customer, error: customerError } = await supabase
-      .from("customers")
-      .select("selection_limit, selection_submitted")
-      .eq("id", customerId)
-      .single();
-
-    if (customerError) throw customerError;
-
-    if (customer.selection_submitted) {
-      return NextResponse.json(
-        { error: "Final Submit ho chuka hai. Ab selection change nahi kar sakte." },
-        { status: 403 }
-      );
-    }
-
     if (selected) {
       const { count, error: countError } = await supabase
         .from("photo_selections")
@@ -198,7 +244,9 @@ export async function POST(request: Request) {
         .eq("customer_id", customerId)
         .eq("selected", true);
 
-      if (countError) throw countError;
+      if (countError) {
+        throw countError;
+      }
 
       const limit = customer.selection_limit ?? 220;
 
@@ -210,7 +258,7 @@ export async function POST(request: Request) {
       }
     }
 
-    const { data, error } = await supabase
+    const { data: updatedPhoto, error: updateError } = await supabase
       .from("photo_selections")
       .update({ selected })
       .eq("id", id)
@@ -218,9 +266,11 @@ export async function POST(request: Request) {
       .select("id, selected")
       .maybeSingle();
 
-    if (error) throw error;
+    if (updateError) {
+      throw updateError;
+    }
 
-    if (!data) {
+    if (!updatedPhoto) {
       return NextResponse.json(
         { error: "Photo nahi mili." },
         { status: 404 }
@@ -229,13 +279,15 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       success: true,
-      id: data.id,
-      selected: data.selected,
+      id: updatedPhoto.id,
+      selected: updatedPhoto.selected,
     });
-  } catch {
+  } catch (error) {
+    console.error("Gallery POST error:", error);
+
     return NextResponse.json(
-      { error: "Selection save nahi hua. Dobara login kijiye." },
-      { status: 401 }
+      { error: "Server error. Dobara login kijiye." },
+      { status: 500 }
     );
   }
 }
