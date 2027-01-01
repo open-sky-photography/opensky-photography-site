@@ -1,94 +1,148 @@
-﻿export default function HomePage() {
+﻿
+import Link from "next/link";
+
+const services = [
+  {
+    number: "01",
+    title: "Wedding Photography",
+    description: "Beautiful wedding moments captured with creativity, emotion and timeless elegance.",
+  },
+  {
+    number: "02",
+    title: "Wedding Videography",
+    description: "Cinematic wedding films that bring your precious memories back to life.",
+  },
+  {
+    number: "03",
+    title: "Pre-Wedding Shoot",
+    description: "Creative pre-wedding sessions that tell your unique story.",
+  },
+  {
+    number: "04",
+    title: "Event Photography",
+    description: "Professional photography for family functions and special celebrations.",
+  },
+];
+
+export default function Home() {
   return (
-    <main className="min-h-screen bg-[#080808] text-white">
-      <header className="border-b border-[#c6a45b]/30 px-6 py-5">
-        <nav className="mx-auto flex max-w-7xl items-center justify-between">
-          <a href="/" className="text-xl font-bold tracking-widest text-[#d6b66e]">
+    <main className="min-h-screen bg-[#090909] text-white">
+      <header className="sticky top-0 z-50 border-b border-[#c8a45d]/20 bg-black/95">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-5">
+          <Link href="/" className="text-xl font-bold tracking-widest text-[#d8b66b]">
             OPEN SKY
-            <span className="block text-xs tracking-[0.35em] text-white">
+            <span className="block text-[10px] tracking-[0.35em] text-white">
               PHOTOGRAPHY
             </span>
+          </Link>
+
+          <nav className="hidden items-center gap-8 text-sm md:flex">
+            <Link href="/">Home</Link>
+            <Link href="/customer/gallery">Customer Gallery</Link>
+            <Link href="/login">Admin Login</Link>
+          </nav>
+
+          <a
+            href="https://wa.me/916299844034"
+            target="_blank"
+            rel="noreferrer"
+            className="rounded-full border border-[#d8b66b] px-4 py-2 text-xs text-[#d8b66b] hover:bg-[#d8b66b] hover:text-black"
+          >
+            Book Now
           </a>
-          <div className="flex gap-5 text-sm">
-            <a href="/" className="hover:text-[#d6b66e]">Home</a>
-            <a href="/customer" className="hover:text-[#d6b66e]">Customer Gallery</a>
-            <a href="/login" className="hover:text-[#d6b66e]">Admin Login</a>
-          </div>
-        </nav>
+        </div>
       </header>
 
       <section
-        className="relative flex min-h-[620px] items-center bg-cover bg-center px-6"
-        style={{ backgroundImage: "url('/images/wedding-premium.jpg')" }}
+        className="relative flex min-h-[650px] items-center bg-cover bg-center"
+        style={{
+          backgroundImage:
+            "linear-gradient(90deg,rgba(0,0,0,.88),rgba(0,0,0,.42)),url('/images/wedding-premium.jpg')",
+        }}
       >
-        <div className="absolute inset-0 bg-black/60" />
-        <div className="relative mx-auto w-full max-w-7xl py-24">
-          <p className="mb-5 text-sm tracking-[0.4em] text-[#e1c477]">
-            WEDDING PHOTOGRAPHY & VIDEOGRAPHY
+        <div className="mx-auto w-full max-w-7xl px-6 py-24">
+          <p className="mb-5 text-sm tracking-[0.4em] text-[#d8b66b]">
+            WEDDING · STORIES · MEMORIES
           </p>
+
           <h1 className="max-w-3xl text-5xl font-bold leading-tight md:text-7xl">
             Every Moment
-            <span className="block text-[#e1c477]">Tells a Story.</span>
+            <span className="block text-[#d8b66b]">Deserves To Be</span>
+            Remembered.
           </h1>
-          <p className="mt-6 max-w-xl text-lg text-gray-200">
-            We capture your beautiful moments and turn them into memories
-            that last forever.
+
+          <p className="mt-7 max-w-xl text-base leading-8 text-gray-300">
+            We capture your beautiful celebrations with creativity, passion
+            and cinematic storytelling. Your memories deserve something special.
           </p>
+
           <div className="mt-9 flex flex-wrap gap-4">
             <a
               href="https://wa.me/916299844034"
-              className="bg-[#d6b66e] px-7 py-3 font-semibold text-black"
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-full bg-[#d8b66b] px-7 py-4 text-sm font-semibold text-black hover:bg-white"
             >
-              Book Your Shoot
+              Book Your Photoshoot
             </a>
-            <a
-              href="/customer"
-              className="border border-white px-7 py-3 font-semibold"
+
+            <Link
+              href="/customer/gallery"
+              className="rounded-full border border-white/60 px-7 py-4 text-sm hover:border-[#d8b66b] hover:text-[#d8b66b]"
             >
               View Customer Gallery
-            </a>
+            </Link>
           </div>
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-6 py-20 text-center">
-        <p className="text-sm tracking-[0.35em] text-[#d6b66e]">ABOUT US</p>
-        <h2 className="mt-4 text-3xl font-bold md:text-5xl">
-          Open Sky Photography
-        </h2>
-        <p className="mx-auto mt-6 max-w-3xl leading-8 text-gray-300">
-          Your special moments deserve to be captured beautifully. From
-          weddings and pre-wedding shoots to events and cinematic films,
-          we bring your memories to life with creativity and passion.
-        </p>
+      <section className="mx-auto grid max-w-7xl gap-12 px-6 py-24 md:grid-cols-2">
+        <div>
+          <p className="mb-4 text-xs tracking-[0.4em] text-[#d8b66b]">
+            ABOUT OPEN SKY
+          </p>
+          <h2 className="text-4xl font-semibold leading-tight md:text-5xl">
+            Turning Your Moments Into
+            <span className="text-[#d8b66b]"> Forever Memories.</span>
+          </h2>
+        </div>
+
+        <div className="flex items-center">
+          <p className="leading-8 text-gray-400">
+            Open Sky Photography is dedicated to capturing the emotions,
+            traditions and unforgettable moments of your special occasions.
+            From wedding ceremonies to family celebrations, we focus on every
+            little detail that makes your story unique.
+          </p>
+        </div>
       </section>
 
-      <section className="border-y border-white/10 bg-[#101010] px-6 py-20">
+      <section className="border-y border-white/10 bg-[#101010] px-6 py-24">
         <div className="mx-auto max-w-7xl">
-          <p className="text-center text-sm tracking-[0.35em] text-[#d6b66e]">
-            WHAT WE DO
-          </p>
-          <h2 className="mt-4 text-center text-3xl font-bold md:text-5xl">
-            Our Services
-          </h2>
-          <div className="mt-12 grid gap-5 md:grid-cols-3">
-            {[
-              "Wedding Photography",
-              "Wedding Cinematography",
-              "Pre-Wedding Shoot",
-              "Drone Photography",
-              "Engagement Photography",
-              "Event Photography",
-            ].map((service) => (
+          <div className="mb-14 text-center">
+            <p className="mb-3 text-xs tracking-[0.4em] text-[#d8b66b]">
+              WHAT WE DO
+            </p>
+            <h2 className="text-4xl font-semibold">Our Services</h2>
+            <p className="mt-4 text-gray-400">
+              Professional photography for your unforgettable occasions.
+            </p>
+          </div>
+
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {services.map((service) => (
               <div
-                key={service}
-                className="border border-[#d6b66e]/30 bg-black p-8 text-center"
+                key={service.number}
+                className="border border-[#d8b66b]/20 bg-black p-7 transition hover:-translate-y-2 hover:border-[#d8b66b]"
               >
-                <h3 className="text-xl font-semibold text-[#e1c477]">
-                  {service}
+                <p className="mb-8 text-sm text-[#d8b66b]">
+                  {service.number}
+                </p>
+                <h3 className="mb-4 text-xl font-semibold">
+                  {service.title}
                 </h3>
-                <p className="mt-3 text-sm text-gray-400">
-                  Beautifully captured. Professionally delivered.
+                <p className="text-sm leading-7 text-gray-400">
+                  {service.description}
                 </p>
               </div>
             ))}
@@ -96,29 +150,68 @@
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-6 py-20 text-center">
-        <p className="text-sm tracking-[0.35em] text-[#d6b66e]">GET IN TOUCH</p>
-        <h2 className="mt-4 text-3xl font-bold md:text-5xl">
-          Let&apos;s Capture Your Story
-        </h2>
-        <p className="mt-6 text-gray-300">
-          Contact Number
-        </p>
-        <div className="mt-3 flex flex-wrap justify-center gap-6 text-xl font-semibold text-[#e1c477]">
-          <a href="tel:9380315753">9380315753</a>
-          <a href="tel:6299844034">6299844034</a>
+      <section className="mx-auto max-w-7xl px-6 py-24">
+        <div className="border border-[#d8b66b]/30 bg-gradient-to-br from-[#17130b] to-black px-7 py-16 text-center md:px-16">
+          <p className="mb-4 text-xs tracking-[0.4em] text-[#d8b66b]">
+            YOUR MEMORIES, YOUR CHOICE
+          </p>
+          <h2 className="text-3xl font-semibold md:text-5xl">
+            Your Wedding Photos Are Waiting
+          </h2>
+          <p className="mx-auto mt-5 max-w-xl leading-7 text-gray-400">
+            Open your private gallery, select your favourite photographs and
+            submit your final selection online.
+          </p>
+          <Link
+            href="/customer/gallery"
+            className="mt-9 inline-block rounded-full bg-[#d8b66b] px-8 py-4 text-sm font-semibold text-black hover:bg-white"
+          >
+            Open Customer Gallery
+          </Link>
         </div>
-        <p className="mt-5 text-gray-400">
-          Jehanabad Â· Bihar Sharif Â· Nalanda Â· Islampur
-        </p>
-        <a
-          href="https://wa.me/916299844034"
-          className="mt-8 inline-block bg-[#d6b66e] px-8 py-3 font-semibold text-black"
-        >
-          Message Us on WhatsApp
-        </a>
       </section>
+
+      <section className="border-t border-white/10 bg-[#101010] px-6 py-20">
+        <div className="mx-auto max-w-7xl text-center">
+          <p className="mb-4 text-xs tracking-[0.4em] text-[#d8b66b]">
+            LET'S CREATE MEMORIES
+          </p>
+          <h2 className="text-4xl font-semibold">
+            Contact Open Sky Photography
+          </h2>
+          <p className="mt-5 text-gray-400">
+            For wedding bookings, events and photography enquiries.
+          </p>
+
+          <div className="mt-9 flex flex-wrap justify-center gap-5">
+            <a href="tel:9380315753" className="text-[#d8b66b]">
+              9380315753
+            </a>
+            <a href="tel:6299844034" className="text-[#d8b66b]">
+              6299844034
+            </a>
+          </div>
+
+          <p className="mt-7 text-sm text-gray-400">
+            Jehanabad · Bihar Sharif · Nalanda · Islampur
+          </p>
+
+          <a
+            href="https://wa.me/916299844034"
+            target="_blank"
+            rel="noreferrer"
+            className="mt-8 inline-block rounded-full border border-[#d8b66b] px-7 py-3 text-sm text-[#d8b66b] hover:bg-[#d8b66b] hover:text-black"
+          >
+            Message Us on WhatsApp
+          </a>
+        </div>
+      </section>
+
+      <footer className="border-t border-white/10 px-6 py-8 text-center">
+        <p className="text-sm text-gray-500">
+          © 2027 Open Sky Photography. All Rights Reserved.
+        </p>
+      </footer>
     </main>
   );
 }
-
