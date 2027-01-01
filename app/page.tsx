@@ -1,32 +1,60 @@
-﻿
+﻿import Image from "next/image";
 import Link from "next/link";
 
 const services = [
   {
     number: "01",
     title: "Wedding Photography",
-    description: "Beautiful wedding moments captured with creativity, emotion and timeless elegance.",
+    description:
+      "Beautiful wedding moments captured with creativity, emotion and timeless elegance.",
   },
   {
     number: "02",
     title: "Wedding Videography",
-    description: "Cinematic wedding films that bring your precious memories back to life.",
+    description:
+      "Cinematic wedding films that bring your precious memories back to life.",
   },
   {
     number: "03",
     title: "Pre-Wedding Shoot",
-    description: "Creative pre-wedding sessions that tell your unique story.",
+    description:
+      "Creative pre-wedding sessions that tell your unique story.",
   },
   {
     number: "04",
     title: "Event Photography",
-    description: "Professional photography for family functions and special celebrations.",
+    description:
+      "Professional photography for family functions and special celebrations.",
+  },
+];
+
+const portfolio = [
+  {
+    src: "/images/wedding-hero.webp",
+    title: "Wedding Moments",
+    category: "Wedding Photography",
+  },
+  {
+    src: "/images/wedding-portfolio-1.png",
+    title: "Beautiful Celebrations",
+    category: "Wedding Stories",
+  },
+  {
+    src: "/images/wedding-portfolio-2.png",
+    title: "Forever Together",
+    category: "Cinematic Photography",
+  },
+  {
+    src: "/images/wedding-portfolio-3.png",
+    title: "Special Memories",
+    category: "Wedding Collection",
   },
 ];
 
 export default function Home() {
   return (
     <main className="min-h-screen bg-[#090909] text-white">
+
       <header className="sticky top-0 z-50 border-b border-[#c8a45d]/20 bg-black/95">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-5">
           <Link href="/" className="text-xl font-bold tracking-widest text-[#d8b66b]">
@@ -150,18 +178,85 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Wedding Portfolio Gallery */}
+      <section className="bg-[#090909] px-6 py-24">
+        <div className="mx-auto max-w-7xl">
+
+          <div className="mb-14 text-center">
+            <p className="mb-4 text-xs tracking-[0.4em] text-[#d8b66b]">
+              OUR BEST WORK
+            </p>
+
+            <h2 className="text-4xl font-semibold md:text-5xl">
+              Wedding <span className="text-[#d8b66b]">Portfolio</span>
+            </h2>
+
+            <p className="mx-auto mt-5 max-w-xl text-gray-400">
+              A collection of beautiful moments, unforgettable emotions
+              and timeless wedding memories.
+            </p>
+          </div>
+
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {portfolio.map((photo) => (
+              <div
+                key={photo.src}
+                className="group overflow-hidden border border-[#d8b66b]/20 bg-[#111] transition duration-500 hover:-translate-y-2 hover:border-[#d8b66b]"
+              >
+                <div className="relative aspect-[3/4] overflow-hidden">
+                  <Image
+                    src={photo.src}
+                    alt={photo.title}
+                    fill
+                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                    className="object-cover transition duration-700 group-hover:scale-110"
+                  />
+
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-transparent opacity-80" />
+
+                  <div className="absolute bottom-0 left-0 w-full p-5">
+                    <p className="mb-2 text-[10px] tracking-[0.3em] text-[#d8b66b]">
+                      {photo.category}
+                    </p>
+
+                    <h3 className="text-xl font-semibold">
+                      {photo.title}
+                    </h3>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-12 text-center">
+            <a
+              href="https://wa.me/916299844034"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-block rounded-full border border-[#d8b66b] px-8 py-4 text-sm text-[#d8b66b] transition hover:bg-[#d8b66b] hover:text-black"
+            >
+              Book Your Wedding Shoot
+            </a>
+          </div>
+
+        </div>
+      </section>
+
       <section className="mx-auto max-w-7xl px-6 py-24">
         <div className="border border-[#d8b66b]/30 bg-gradient-to-br from-[#17130b] to-black px-7 py-16 text-center md:px-16">
           <p className="mb-4 text-xs tracking-[0.4em] text-[#d8b66b]">
             YOUR MEMORIES, YOUR CHOICE
           </p>
+
           <h2 className="text-3xl font-semibold md:text-5xl">
             Your Wedding Photos Are Waiting
           </h2>
+
           <p className="mx-auto mt-5 max-w-xl leading-7 text-gray-400">
             Open your private gallery, select your favourite photographs and
             submit your final selection online.
           </p>
+
           <Link
             href="/customer/gallery"
             className="mt-9 inline-block rounded-full bg-[#d8b66b] px-8 py-4 text-sm font-semibold text-black hover:bg-white"
@@ -176,9 +271,11 @@ export default function Home() {
           <p className="mb-4 text-xs tracking-[0.4em] text-[#d8b66b]">
             LET'S CREATE MEMORIES
           </p>
+
           <h2 className="text-4xl font-semibold">
             Contact Open Sky Photography
           </h2>
+
           <p className="mt-5 text-gray-400">
             For wedding bookings, events and photography enquiries.
           </p>
@@ -187,6 +284,7 @@ export default function Home() {
             <a href="tel:9380315753" className="text-[#d8b66b]">
               9380315753
             </a>
+
             <a href="tel:6299844034" className="text-[#d8b66b]">
               6299844034
             </a>
@@ -212,6 +310,7 @@ export default function Home() {
           © 2027 Open Sky Photography. All Rights Reserved.
         </p>
       </footer>
+
     </main>
   );
 }
