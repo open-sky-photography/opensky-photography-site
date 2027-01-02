@@ -21,19 +21,36 @@ type SelectedPhoto = {
   photo_path: string;
 };
 
+type Review = {
+  id: number;
+  customer_name: string;
+  review_text: string;
+  rating: number;
+  is_approved: boolean;
+  created_at: string;
+};
+
 export default function AdminDashboard() {
   const router = useRouter();
 
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [photos, setPhotos] = useState<SelectedPhoto[]>([]);
+  const [reviews, setReviews] = useState<Review[]>([]);
+
   const [name, setName] = useState("");
   const [mobile, setMobile] = useState("");
   const [event, setEvent] = useState("");
   const [date, setDate] = useState("");
   const [limit, setLimit] = useState("220");
   const [accessCode, setAccessCode] = useState("");
+
+  const [reviewName, setReviewName] = useState("");
+  const [reviewText, setReviewText] = useState("");
+  const [reviewRating, setReviewRating] = useState("5");
+
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+  const [reviewLoading, setReviewLoading] = useState(false);
   const [reopeningId, setReopeningId] = useState<number | null>(null);
 
   async function getToken() {
@@ -67,8 +84,36 @@ export default function AdminDashboard() {
 
       setCustomers(result.customers || []);
       setPhotos(result.photos || []);
+
+      await loadReviews(token);
     } catch {
       setMessage("Dashboard load nahi hua.");
+    }
+  }
+
+  async function loadReviews(token?: string) {
+    try {
+      const authToken = token || await getToken();
+
+      if (!authToken) return;
+
+      const response = await fetch("/api/admin-reviews", {
+        headers: {
+          Authorization: "Bearer " + authToken,
+        },
+        cache: "no-store",
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        setMessage(result.error || "Reviews load nahi hue.");
+        return;
+      }
+
+      setReviews(result.reviews || []);
+    } catch {
+      setMessage("Reviews load nahi hue.");
     }
   }
 
@@ -176,6 +221,81 @@ export default function AdminDashboard() {
     }
   }
 
+  async function reviewAction(
+    action: "add" | "approval" | "delete",
+    review?: Review
+  ) {
+    setReviewLoading(true);
+    setMessage("");
+
+    try {
+      const token = await getToken();
+
+      if (!token) {
+        router.replace("/login");
+        return;
+      }
+
+      if (action === "delete" && review) {
+        const confirmed = window.confirm(
+          `${review.customer_name} ka review delete karna hai?`
+        );
+
+        if (!confirmed) return;
+      }
+
+      const body: Record<string, unknown> = { action };
+
+      if (action === "add") {
+        body.customer_name = reviewName;
+        body.review_text = reviewText;
+        body.rating = Number(reviewRating);
+      }
+
+      if (action === "approval" && review) {
+        body.id = review.id;
+        body.is_approved = !review.is_approved;
+      }
+
+      if (action === "delete" && review) {
+        body.id = review.id;
+      }
+
+      const response = await fetch("/api/admin-reviews", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + token,
+        },
+        body: JSON.stringify(body),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        setMessage(result.error || "Review action failed.");
+        return;
+      }
+
+      if (action === "add") {
+        setReviewName("");
+        setReviewText("");
+        setReviewRating("5");
+        setMessage("Review successfully added. Approval is pending.");
+      } else if (action === "approval") {
+        setMessage("Review status updated.");
+      } else {
+        setMessage("Review deleted successfully.");
+      }
+
+      await loadReviews(token);
+    } catch {
+      setMessage("Review update nahi hua. Dobara koshish kijiye.");
+    } finally {
+      setReviewLoading(false);
+    }
+  }
+
   function selectedCount(customerId: number) {
     return photos.filter((p) => p.customer_id === customerId).length;
   }
@@ -186,12 +306,12 @@ export default function AdminDashboard() {
 
   async function downloadSelected(customerId: number) {
     try {
-      setMessage("ZIP file तैयार हो रही है...");
+      setMessage("ZIP file taiyar ho rahi hai...");
 
       const token = await getToken();
 
       if (!token) {
-        setMessage("पहले Admin Login कीजिए।");
+        setMessage("Pehle Admin Login kijiye.");
         router.replace("/login");
         return;
       }
@@ -207,7 +327,7 @@ export default function AdminDashboard() {
 
       if (!response.ok) {
         const result = await response.json();
-        setMessage(result.error || "Download नहीं हुआ।");
+        setMessage(result.error || "Download nahi hua.");
         return;
       }
 
@@ -224,9 +344,9 @@ export default function AdminDashboard() {
 
       setTimeout(() => URL.revokeObjectURL(url), 1000);
 
-      setMessage("ZIP Download शुरू हो गया।");
+      setMessage("ZIP Download shuru ho gaya.");
     } catch {
-      setMessage("Download में समस्या आई।");
+      setMessage("Download mein samasya aayi.");
     }
   }
 
@@ -296,15 +416,132 @@ export default function AdminDashboard() {
             <button
               type="submit"
               disabled={loading}
-              className="rounded-lg bg-blue-700 p-3 font-bold text-white sm:col-span-2"
+              className="rounded-lg bg-blue-700 p-3 font-bold text-white sm:col-span-2 disabled:opacity-50"
             >
               {loading ? "Adding..." : "Add Customer"}
             </button>
           </form>
+        </section>
 
-          {message && (
-            <p className="mt-4 break-words text-sm">{message}</p>
-          )}
+        {message && (
+          <div className="break-words rounded-lg bg-blue-100 p-3 text-sm text-blue-900">
+            {message}
+          </div>
+        )}
+
+        <section className="rounded-xl bg-white p-6 shadow">
+          <h2 className="mb-4 text-xl font-bold">Customer Reviews Management</h2>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              reviewAction("add");
+            }}
+            className="space-y-3"
+          >
+            <input
+              value={reviewName}
+              onChange={(e) => setReviewName(e.target.value)}
+              placeholder="Customer Name"
+              maxLength={100}
+              required
+              className="w-full rounded-lg border p-3"
+            />
+
+            <textarea
+              value={reviewText}
+              onChange={(e) => setReviewText(e.target.value)}
+              placeholder="Customer Review"
+              maxLength={1000}
+              required
+              rows={4}
+              className="w-full rounded-lg border p-3"
+            />
+
+            <select
+              value={reviewRating}
+              onChange={(e) => setReviewRating(e.target.value)}
+              className="w-full rounded-lg border p-3"
+            >
+              <option value="5">5 Stars</option>
+              <option value="4">4 Stars</option>
+              <option value="3">3 Stars</option>
+              <option value="2">2 Stars</option>
+              <option value="1">1 Star</option>
+            </select>
+
+            <button
+              type="submit"
+              disabled={reviewLoading}
+              className="w-full rounded-lg bg-blue-700 p-3 font-bold text-white disabled:opacity-50"
+            >
+              {reviewLoading ? "Saving..." : "Add Customer Review"}
+            </button>
+          </form>
+
+          <div className="mt-6 flex items-center justify-between gap-3">
+            <h3 className="text-lg font-bold">All Reviews ({reviews.length})</h3>
+
+            <button
+              onClick={() => loadReviews()}
+              className="rounded-lg bg-gray-800 px-4 py-2 text-white"
+            >
+              Refresh
+            </button>
+          </div>
+
+          <div className="mt-4 space-y-3">
+            {reviews.length === 0 && (
+              <p className="rounded-lg bg-gray-50 p-4 text-gray-600">
+                Abhi koi review add nahi hua hai.
+              </p>
+            )}
+
+            {reviews.map((review) => (
+              <article key={review.id} className="rounded-xl border p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h4 className="font-bold">{review.customer_name}</h4>
+
+                  <span className="text-yellow-600">
+                    {"★".repeat(review.rating)}
+                    {"☆".repeat(5 - review.rating)}
+                  </span>
+                </div>
+
+                <p className="my-3 whitespace-pre-wrap">{review.review_text}</p>
+
+                <p className="mb-3 text-sm text-gray-500">
+                  {new Date(review.created_at).toLocaleDateString("en-IN")}
+                </p>
+
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    onClick={() => reviewAction("approval", review)}
+                    disabled={reviewLoading}
+                    className={`rounded-lg px-4 py-2 font-bold text-white disabled:opacity-50 ${
+                      review.is_approved ? "bg-orange-600" : "bg-green-700"
+                    }`}
+                  >
+                    {review.is_approved ? "Unapprove" : "Approve"}
+                  </button>
+
+                  <button
+                    onClick={() => reviewAction("delete", review)}
+                    disabled={reviewLoading}
+                    className="rounded-lg bg-red-700 px-4 py-2 font-bold text-white disabled:opacity-50"
+                  >
+                    Delete
+                  </button>
+                </div>
+
+                <p className={`mt-3 text-sm font-bold ${
+                  review.is_approved ? "text-green-700" : "text-orange-700"
+                }`}>
+                  {review.is_approved ? "APPROVED - Website par visible" : "PENDING - Website par hidden"}
+                </p>
+              </article>
+            ))}
+          </div>
         </section>
 
         <section className="rounded-xl bg-white p-6 shadow">
@@ -324,7 +561,6 @@ export default function AdminDashboard() {
           <div className="space-y-4">
             {customers.map((customer) => (
               <article key={customer.id} className="rounded-xl border p-4">
-
                 <h3 className="text-lg font-bold">
                   {customer.customer_name}
                 </h3>

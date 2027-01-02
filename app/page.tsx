@@ -1,5 +1,43 @@
-﻿import Image from "next/image";
+﻿
+import Image from "next/image";
 import Link from "next/link";
+import { createClient } from "@supabase/supabase-js";
+
+export const instant = false;
+
+type Review = {
+  id: number;
+  customer_name: string;
+  review_text: string;
+  rating: number;
+};
+
+async function getApprovedReviews(): Promise<Review[]> {
+  try {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+    if (!url || !serviceKey) return [];
+
+    const supabase = createClient(url, serviceKey);
+
+    const { data, error } = await supabase
+      .from("client_reviews")
+      .select("id, customer_name, review_text, rating")
+      .eq("is_approved", true)
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      console.error("Reviews error:", error);
+      return [];
+    }
+
+    return data || [];
+  } catch (error) {
+    console.error("Reviews load error:", error);
+    return [];
+  }
+}
 
 const services = [
   {
@@ -78,10 +116,11 @@ const portfolio = [
   },
 ];
 
-export default function Home() {
+export default async function Home() {
+  const reviews = await getApprovedReviews();
+
   return (
     <main className="min-h-screen bg-[#090909] text-white">
-
       {/* HEADER */}
       <header className="sticky top-0 z-50 border-b border-[#c8a45d]/20 bg-black/95">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-5">
@@ -225,48 +264,78 @@ export default function Home() {
 
       {/* CLIENT REVIEWS */}
       <section className="bg-[#090909] px-6 py-24">
-        <div className="mx-auto max-w-5xl text-center">
-          <p className="mb-4 text-xs tracking-[0.4em] text-[#d8b66b]">
-            YOUR EXPERIENCE MATTERS
-          </p>
-
-          <h2 className="text-4xl font-semibold md:text-5xl">
-            Client <span className="text-[#d8b66b]">Reviews</span>
-          </h2>
-
-          <p className="mx-auto mt-6 max-w-2xl leading-8 text-gray-400">
-            Your feedback helps us improve and inspires us to capture even
-            more beautiful memories. If you have worked with Open Sky
-            Photography, we would love to hear about your experience.
-          </p>
-
-          <div className="mt-12 border border-[#d8b66b]/30 bg-[#111] px-7 py-12">
-            <div className="mb-5 text-4xl text-[#d8b66b]">
-              ★★★★★
-            </div>
-
-            <h3 className="text-2xl font-semibold">
-              Share Your Experience
-            </h3>
-
-            <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-gray-400">
-              Tell us what you liked about our photography and services.
-              With your permission, your feedback may be featured on our website.
+        <div className="mx-auto max-w-6xl">
+          <div className="text-center">
+            <p className="mb-4 text-xs tracking-[0.4em] text-[#d8b66b]">
+              YOUR EXPERIENCE MATTERS
             </p>
 
+            <h2 className="text-4xl font-semibold md:text-5xl">
+              Client <span className="text-[#d8b66b]">Reviews</span>
+            </h2>
+
+            <p className="mx-auto mt-6 max-w-2xl leading-8 text-gray-400">
+              Read the experiences shared by customers of Open Sky Photography.
+              Every published review has been approved by our team.
+            </p>
+          </div>
+
+          {reviews.length > 0 ? (
+            <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {reviews.map((review) => (
+                <article
+                  key={review.id}
+                  className="border border-[#d8b66b]/30 bg-[#111] p-7 transition hover:-translate-y-1 hover:border-[#d8b66b]"
+                >
+                  <div className="mb-5 text-xl tracking-widest text-[#d8b66b]">
+                    {"★".repeat(review.rating)}
+                    {"☆".repeat(5 - review.rating)}
+                  </div>
+
+                  <p className="min-h-24 whitespace-pre-wrap text-sm leading-7 text-gray-300">
+                    &ldquo;{review.review_text}&rdquo;
+                  </p>
+
+                  <div className="mt-6 border-t border-white/10 pt-5">
+                    <h3 className="font-semibold text-white">
+                      {review.customer_name}
+                    </h3>
+
+                    <p className="mt-1 text-xs text-[#d8b66b]">
+                      Verified Published Review
+                    </p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <div className="mt-12 border border-[#d8b66b]/30 bg-[#111] px-7 py-12 text-center">
+              <div className="mb-5 text-4xl text-[#d8b66b]">
+                ★★★★★
+              </div>
+
+              <h3 className="text-2xl font-semibold">
+                Share Your Experience
+              </h3>
+
+              <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-gray-400">
+                No customer reviews have been published yet.
+                If you have worked with Open Sky Photography,
+                we would love to hear about your experience.
+              </p>
+            </div>
+          )}
+
+          <div className="mt-12 text-center">
             <a
               href="https://wa.me/916299844034?text=Hello%20Open%20Sky%20Photography%2C%20I%20would%20like%20to%20share%20my%20feedback."
               target="_blank"
               rel="noreferrer"
-              className="mt-8 inline-block rounded-full bg-[#d8b66b] px-8 py-4 text-sm font-semibold text-black transition hover:bg-white"
+              className="inline-block rounded-full bg-[#d8b66b] px-8 py-4 text-sm font-semibold text-black transition hover:bg-white"
             >
               Share Your Feedback
             </a>
           </div>
-
-          <p className="mt-6 text-xs text-gray-500">
-            Customer reviews will be featured here with their permission.
-          </p>
         </div>
       </section>
 
@@ -443,7 +512,6 @@ export default function Home() {
           © 2027 Open Sky Photography. All Rights Reserved.
         </p>
       </footer>
-
     </main>
   );
 }
