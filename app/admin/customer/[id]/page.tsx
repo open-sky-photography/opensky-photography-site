@@ -1,4 +1,5 @@
-﻿"use client";
+﻿
+"use client";
 
 import { Suspense, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
@@ -89,6 +90,7 @@ function CustomerGallery() {
     if (customerId) loadGallery();
   }, [customerId]);
 
+  // PREMIUM OPEN SKY PHOTOGRAPHY QR CODE
   useEffect(() => {
     async function generateQR() {
       try {
@@ -96,9 +98,9 @@ function CustomerGallery() {
 
         const galleryLink = `${window.location.origin}/customer`;
 
-        const generatedQR = await QRCode.toDataURL(galleryLink, {
-          width: 300,
-          margin: 2,
+        const qrImage = await QRCode.toDataURL(galleryLink, {
+          width: 560,
+          margin: 4,
           errorCorrectionLevel: "H",
           color: {
             dark: "#111111",
@@ -106,8 +108,68 @@ function CustomerGallery() {
           },
         });
 
-        setQrCode(generatedQR);
-      } catch {
+        const image = new Image();
+        image.src = qrImage;
+
+        await new Promise<void>((resolve, reject) => {
+          image.onload = () => resolve();
+          image.onerror = () => reject(new Error("QR image failed"));
+        });
+
+        const canvas = document.createElement("canvas");
+        canvas.width = 900;
+        canvas.height = 1100;
+
+        const ctx = canvas.getContext("2d");
+
+        if (!ctx) {
+          throw new Error("Canvas unavailable");
+        }
+
+        // Black background
+        ctx.fillStyle = "#080808";
+        ctx.fillRect(0, 0, 900, 1100);
+
+        // Golden outer border
+        ctx.strokeStyle = "#D8B66B";
+        ctx.lineWidth = 8;
+        ctx.strokeRect(25, 25, 850, 1050);
+
+        // Brand name
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#D8B66B";
+        ctx.font = "bold 58px Georgia";
+        ctx.fillText("OPEN SKY", 450, 145);
+
+        ctx.font = "bold 38px Georgia";
+        ctx.fillText("PHOTOGRAPHY", 450, 205);
+
+        // Golden divider
+        ctx.fillRect(160, 245, 580, 3);
+
+        // White QR background
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(155, 290, 590, 590);
+
+        // Actual scannable QR code
+        ctx.drawImage(image, 170, 305, 560, 560);
+
+        // Footer
+        ctx.fillStyle = "#D8B66B";
+        ctx.font = "bold 34px Arial";
+        ctx.fillText("SCAN TO VIEW YOUR PHOTOS", 450, 960);
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "24px Arial";
+        ctx.fillText(
+          "Wedding Photography | Memories Forever",
+          450,
+          1015
+        );
+
+        setQrCode(canvas.toDataURL("image/png"));
+      } catch (error) {
+        console.error(error);
         setMessage("QR Code generate nahi hua.");
       }
     }
@@ -120,12 +182,13 @@ function CustomerGallery() {
 
     const link = document.createElement("a");
     link.href = qrCode;
-    link.download = `Open-Sky-Gallery-${customer.id}-QR.png`;
+    link.download = `Open-Sky-Photography-${customer.id}-QR.png`;
+
     document.body.appendChild(link);
     link.click();
     link.remove();
 
-    setMessage("QR Code download ho gaya.");
+    setMessage("Branded QR Code download ho gaya.");
   }
 
   function shareOnWhatsApp() {
@@ -165,7 +228,9 @@ function CustomerGallery() {
     if (!customer) return;
 
     if (!photo.selected && selectedCount >= customer.selection_limit) {
-      setMessage(`Selection limit ${customer.selection_limit} photos hai.`);
+      setMessage(
+        `Selection limit ${customer.selection_limit} photos hai.`
+      );
       return;
     }
 
@@ -188,7 +253,10 @@ function CustomerGallery() {
           p.id === photo.id ? { ...p, selected: newValue } : p
         )
       );
-      setMessage(newValue ? "Photo selected." : "Photo unselected.");
+
+      setMessage(
+        newValue ? "Photo selected." : "Photo unselected."
+      );
     }
 
     setUpdatingId(null);
@@ -233,7 +301,10 @@ function CustomerGallery() {
         throw new Error(response.error || "Upload failed");
       }
 
-      setMessage(`${response.uploaded} photos successfully uploaded.`);
+      setMessage(
+        `${response.uploaded} photos successfully uploaded.`
+      );
+
       await loadGallery();
     } catch (error) {
       setMessage(
@@ -264,14 +335,18 @@ function CustomerGallery() {
 
         {customer && (
           <div className="mb-6 rounded-xl bg-white p-5 shadow">
-            <h2 className="text-xl font-bold">{customer.customer_name}</h2>
+            <h2 className="text-xl font-bold">
+              {customer.customer_name}
+            </h2>
+
             <p>Mobile: {customer.mobile}</p>
             <p>Event: {customer.event_name}</p>
             <p>Date: {customer.event_date}</p>
             <p>Selection Limit: {customer.selection_limit}</p>
 
             <p className="mt-2 font-bold text-green-700">
-              Selected Photos: {selectedCount}/{customer.selection_limit}
+              Selected Photos: {selectedCount}/
+              {customer.selection_limit}
             </p>
 
             <button
@@ -281,35 +356,38 @@ function CustomerGallery() {
               Share Gallery on WhatsApp
             </button>
 
-            <div className="mt-6 rounded-xl border border-gray-200 bg-gray-50 p-5">
-              <h3 className="text-lg font-bold text-gray-900">
-                Customer Gallery QR Code
+            {/* BRANDED QR SECTION */}
+            <div className="mt-6 rounded-xl border border-[#D8B66B] bg-[#080808] p-5">
+              <h3 className="text-center text-xl font-bold tracking-wider text-[#D8B66B]">
+                OPEN SKY PHOTOGRAPHY
               </h3>
 
-              <p className="mt-1 text-sm text-gray-600">
-                QR Scan karne par customer Gallery Login page khulega.
-                Access Code alag se dena hoga.
+              <p className="mt-2 text-center text-sm text-gray-300">
+                Customer Gallery QR Code
+              </p>
+
+              <p className="mt-1 text-center text-xs text-gray-400">
+                Scan karke Gallery Login kholiye. Access Code alag se
+                dena hoga.
               </p>
 
               {qrCode ? (
-                <div className="mt-4 flex flex-col items-start gap-3">
-                  <div className="rounded-xl bg-white p-3 shadow">
-                    <img
-                      src={qrCode}
-                      alt="Customer Gallery QR Code"
-                      className="h-56 w-56"
-                    />
-                  </div>
+                <div className="mt-5 flex flex-col items-center gap-4">
+                  <img
+                    src={qrCode}
+                    alt="Open Sky Photography Branded QR Code"
+                    className="w-full max-w-[360px] rounded-lg"
+                  />
 
                   <button
                     onClick={downloadQR}
-                    className="rounded-lg bg-gray-900 px-5 py-3 font-bold text-white hover:bg-black"
+                    className="rounded-lg border border-[#D8B66B] bg-[#D8B66B] px-6 py-3 font-bold text-black hover:bg-[#e8c77e]"
                   >
-                    Download QR Code
+                    Download Branded QR Code
                   </button>
                 </div>
               ) : (
-                <p className="mt-3 text-sm text-gray-500">
+                <p className="mt-4 text-center text-sm text-gray-300">
                   QR Code generate ho raha hai...
                 </p>
               )}
@@ -318,7 +396,9 @@ function CustomerGallery() {
         )}
 
         <div className="mb-5 rounded-xl bg-white p-5 shadow">
-          <h2 className="mb-3 text-lg font-bold">Upload Photos</h2>
+          <h2 className="mb-3 text-lg font-bold">
+            Upload Photos
+          </h2>
 
           <input
             type="file"
@@ -329,7 +409,9 @@ function CustomerGallery() {
             className="block w-full"
           />
 
-          {uploading && <p className="mt-3">Uploading photos...</p>}
+          {uploading && (
+            <p className="mt-3">Uploading photos...</p>
+          )}
         </div>
 
         {message && (
@@ -373,7 +455,9 @@ function CustomerGallery() {
                 className="overflow-hidden rounded-xl bg-white p-2 shadow"
               >
                 <button
-                  onClick={() => setPreview(photo.image_url || null)}
+                  onClick={() =>
+                    setPreview(photo.image_url || null)
+                  }
                   className="block w-full"
                 >
                   <img
@@ -391,7 +475,9 @@ function CustomerGallery() {
                   onClick={() => toggleSelection(photo)}
                   disabled={updatingId === photo.id}
                   className={`mt-2 w-full rounded-lg px-3 py-2 text-sm font-semibold text-white disabled:opacity-50 ${
-                    photo.selected ? "bg-red-600" : "bg-green-600"
+                    photo.selected
+                      ? "bg-red-600"
+                      : "bg-green-600"
                   }`}
                 >
                   {updatingId === photo.id
