@@ -2,6 +2,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { createClient } from "@supabase/supabase-js";
+import ReviewForm from "./components/ReviewForm";
 
 export const instant = false;
 
@@ -326,16 +327,7 @@ export default async function Home() {
             </div>
           )}
 
-          <div className="mt-12 text-center">
-            <a
-              href="https://wa.me/916299844034?text=Hello%20Open%20Sky%20Photography%2C%20I%20would%20like%20to%20share%20my%20feedback."
-              target="_blank"
-              rel="noreferrer"
-              className="inline-block rounded-full bg-[#d8b66b] px-8 py-4 text-sm font-semibold text-black transition hover:bg-white"
-            >
-              Share Your Feedback
-            </a>
-          </div>
+          <ReviewForm />
         </div>
       </section>
 
@@ -428,16 +420,7 @@ export default async function Home() {
             ))}
           </div>
 
-          <div className="mt-12 text-center">
-            <a
-              href="https://wa.me/916299844034"
-              target="_blank"
-              rel="noreferrer"
-              className="inline-block rounded-full border border-[#d8b66b] px-8 py-4 text-sm text-[#d8b66b] transition hover:bg-[#d8b66b] hover:text-black"
-            >
-              Book Your Wedding Shoot
-            </a>
-          </div>
+          <ReviewForm />
         </div>
       </section>
 
@@ -515,3 +498,4 @@ export default async function Home() {
     </main>
   );
 }
+
