@@ -90,13 +90,37 @@ function CustomerGallery() {
     if (customerId) loadGallery();
   }, [customerId]);
 
-  // PREMIUM OPEN SKY PHOTOGRAPHY QR CODE
+  // PREMIUM CUSTOMER-SPECIFIC OPEN SKY QR CODE
   useEffect(() => {
     async function generateQR() {
       try {
-        if (typeof window === "undefined") return;
+        if (typeof window === "undefined" || !customerId) return;
 
-        const galleryLink = `${window.location.origin}/customer`;
+        const { data: sessionData, error: sessionError } =
+          await supabase.auth.getSession();
+
+        const token = sessionData.session?.access_token;
+
+        if (sessionError || !token) {
+          throw new Error("Admin login dobara kijiye.");
+        }
+
+        const response = await fetch("/api/admin-customer-qr", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ customerId }),
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.url) {
+          throw new Error(result.error || "QR link generate nahi hua.");
+        }
+
+        const galleryLink = result.url;
 
         const qrImage = await QRCode.toDataURL(galleryLink, {
           width: 560,
@@ -126,16 +150,13 @@ function CustomerGallery() {
           throw new Error("Canvas unavailable");
         }
 
-        // Black background
         ctx.fillStyle = "#080808";
         ctx.fillRect(0, 0, 900, 1100);
 
-        // Golden outer border
         ctx.strokeStyle = "#D8B66B";
         ctx.lineWidth = 8;
         ctx.strokeRect(25, 25, 850, 1050);
 
-        // Brand name
         ctx.textAlign = "center";
         ctx.fillStyle = "#D8B66B";
         ctx.font = "bold 58px Georgia";
@@ -144,17 +165,13 @@ function CustomerGallery() {
         ctx.font = "bold 38px Georgia";
         ctx.fillText("PHOTOGRAPHY", 450, 205);
 
-        // Golden divider
         ctx.fillRect(160, 245, 580, 3);
 
-        // White QR background
         ctx.fillStyle = "#ffffff";
         ctx.fillRect(155, 290, 590, 590);
 
-        // Actual scannable QR code
         ctx.drawImage(image, 170, 305, 560, 560);
 
-        // Footer
         ctx.fillStyle = "#D8B66B";
         ctx.font = "bold 34px Arial";
         ctx.fillText("SCAN TO VIEW YOUR PHOTOS", 450, 960);
@@ -169,13 +186,17 @@ function CustomerGallery() {
 
         setQrCode(canvas.toDataURL("image/png"));
       } catch (error) {
-        console.error(error);
-        setMessage("QR Code generate nahi hua.");
+        console.error("QR generation error:", error);
+        setMessage(
+          error instanceof Error
+            ? error.message
+            : "QR Code generate nahi hua."
+        );
       }
     }
 
     generateQR();
-  }, []);
+  }, [customerId]);
 
   function downloadQR() {
     if (!qrCode || !customer) return;
@@ -522,3 +543,4 @@ export default function AdminCustomerGalleryPage() {
     </Suspense>
   );
 }
+

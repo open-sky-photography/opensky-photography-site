@@ -1,5 +1,4 @@
-
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -16,10 +15,12 @@ export default function CustomerLogin() {
     setMessage("");
 
     try {
+      const qrToken = new URLSearchParams(window.location.search).get("qr");
+
       const response = await fetch("/api/customer-login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ accessCode }),
+        body: JSON.stringify({ accessCode, qrToken }),
       });
 
       const result = await response.json();
