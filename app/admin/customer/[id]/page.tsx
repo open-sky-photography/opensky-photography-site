@@ -1,7 +1,8 @@
-"use client";
+﻿"use client";
 
 import { Suspense, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
+import QRCode from "qrcode";
 import { supabase } from "../../../supabase";
 
 type Customer = {
@@ -34,6 +35,7 @@ function CustomerGallery() {
   const [updatingId, setUpdatingId] = useState<number | null>(null);
   const [message, setMessage] = useState("");
   const [preview, setPreview] = useState<string | null>(null);
+  const [qrCode, setQrCode] = useState("");
 
   const selectedCount = photos.filter((p) => p.selected).length;
 
@@ -46,7 +48,7 @@ function CustomerGallery() {
       .eq("id", customerId)
       .single();
 
-    if (customerError) {
+    if (customerError || !customerData) {
       setMessage("Customer load nahi hua.");
       setLoading(false);
       return;
@@ -87,6 +89,45 @@ function CustomerGallery() {
     if (customerId) loadGallery();
   }, [customerId]);
 
+  useEffect(() => {
+    async function generateQR() {
+      try {
+        if (typeof window === "undefined") return;
+
+        const galleryLink = `${window.location.origin}/customer`;
+
+        const generatedQR = await QRCode.toDataURL(galleryLink, {
+          width: 300,
+          margin: 2,
+          errorCorrectionLevel: "H",
+          color: {
+            dark: "#111111",
+            light: "#ffffff",
+          },
+        });
+
+        setQrCode(generatedQR);
+      } catch {
+        setMessage("QR Code generate nahi hua.");
+      }
+    }
+
+    generateQR();
+  }, []);
+
+  function downloadQR() {
+    if (!qrCode || !customer) return;
+
+    const link = document.createElement("a");
+    link.href = qrCode;
+    link.download = `Open-Sky-Gallery-${customer.id}-QR.png`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    setMessage("QR Code download ho gaya.");
+  }
+
   function shareOnWhatsApp() {
     if (!customer) return;
 
@@ -104,8 +145,7 @@ function CustomerGallery() {
       return;
     }
 
-    const galleryLink =
-      `${window.location.origin}/customer`;
+    const galleryLink = `${window.location.origin}/customer`;
 
     const whatsappMessage =
       `Namaste ${customer.customer_name} ji!\n\n` +
@@ -240,6 +280,40 @@ function CustomerGallery() {
             >
               Share Gallery on WhatsApp
             </button>
+
+            <div className="mt-6 rounded-xl border border-gray-200 bg-gray-50 p-5">
+              <h3 className="text-lg font-bold text-gray-900">
+                Customer Gallery QR Code
+              </h3>
+
+              <p className="mt-1 text-sm text-gray-600">
+                QR Scan karne par customer Gallery Login page khulega.
+                Access Code alag se dena hoga.
+              </p>
+
+              {qrCode ? (
+                <div className="mt-4 flex flex-col items-start gap-3">
+                  <div className="rounded-xl bg-white p-3 shadow">
+                    <img
+                      src={qrCode}
+                      alt="Customer Gallery QR Code"
+                      className="h-56 w-56"
+                    />
+                  </div>
+
+                  <button
+                    onClick={downloadQR}
+                    className="rounded-lg bg-gray-900 px-5 py-3 font-bold text-white hover:bg-black"
+                  >
+                    Download QR Code
+                  </button>
+                </div>
+              ) : (
+                <p className="mt-3 text-sm text-gray-500">
+                  QR Code generate ho raha hai...
+                </p>
+              )}
+            </div>
           </div>
         )}
 
