@@ -28,6 +28,33 @@ const services = [
   },
 ];
 
+const reasons = [
+  {
+    number: "01",
+    title: "Professional Photography",
+    description:
+      "Experienced photography with creativity and attention to every special moment.",
+  },
+  {
+    number: "02",
+    title: "Premium Quality",
+    description:
+      "Beautifully edited photographs and cinematic videos with excellent quality.",
+  },
+  {
+    number: "03",
+    title: "On-Time Delivery",
+    description:
+      "We value your time and work to deliver your memories as promised.",
+  },
+  {
+    number: "04",
+    title: "Customer Satisfaction",
+    description:
+      "Your happiness and trust are important parts of our photography service.",
+  },
+];
+
 const portfolio = [
   {
     src: "/images/wedding-hero.webp",
@@ -55,9 +82,13 @@ export default function Home() {
   return (
     <main className="min-h-screen bg-[#090909] text-white">
 
+      {/* HEADER */}
       <header className="sticky top-0 z-50 border-b border-[#c8a45d]/20 bg-black/95">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-5">
-          <Link href="/" className="text-xl font-bold tracking-widest text-[#d8b66b]">
+          <Link
+            href="/"
+            className="text-xl font-bold tracking-widest text-[#d8b66b]"
+          >
             OPEN SKY
             <span className="block text-[10px] tracking-[0.35em] text-white">
               PHOTOGRAPHY
@@ -81,6 +112,7 @@ export default function Home() {
         </div>
       </header>
 
+      {/* HERO */}
       <section
         className="relative flex min-h-[650px] items-center bg-cover bg-center"
         style={{
@@ -95,7 +127,9 @@ export default function Home() {
 
           <h1 className="max-w-3xl text-5xl font-bold leading-tight md:text-7xl">
             Every Moment
-            <span className="block text-[#d8b66b]">Deserves To Be</span>
+            <span className="block text-[#d8b66b]">
+              Deserves To Be
+            </span>
             Remembered.
           </h1>
 
@@ -124,14 +158,18 @@ export default function Home() {
         </div>
       </section>
 
+      {/* ABOUT */}
       <section className="mx-auto grid max-w-7xl gap-12 px-6 py-24 md:grid-cols-2">
         <div>
           <p className="mb-4 text-xs tracking-[0.4em] text-[#d8b66b]">
             ABOUT OPEN SKY
           </p>
+
           <h2 className="text-4xl font-semibold leading-tight md:text-5xl">
             Turning Your Moments Into
-            <span className="text-[#d8b66b]"> Forever Memories.</span>
+            <span className="text-[#d8b66b]">
+              {" "}Forever Memories.
+            </span>
           </h2>
         </div>
 
@@ -145,13 +183,105 @@ export default function Home() {
         </div>
       </section>
 
+      {/* WHY CHOOSE US */}
+      <section className="border-y border-white/10 bg-[#101010] px-6 py-24">
+        <div className="mx-auto max-w-7xl">
+          <div className="mb-14 text-center">
+            <p className="mb-3 text-xs tracking-[0.4em] text-[#d8b66b]">
+              THE OPEN SKY EXPERIENCE
+            </p>
+
+            <h2 className="text-4xl font-semibold md:text-5xl">
+              Why Choose <span className="text-[#d8b66b]">Open Sky?</span>
+            </h2>
+
+            <p className="mt-4 text-gray-400">
+              Every picture tells a story. Every moment deserves the best.
+            </p>
+          </div>
+
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {reasons.map((reason) => (
+              <div
+                key={reason.number}
+                className="border border-[#d8b66b]/20 bg-black p-7 transition hover:-translate-y-2 hover:border-[#d8b66b]"
+              >
+                <p className="mb-8 text-sm text-[#d8b66b]">
+                  {reason.number}
+                </p>
+
+                <h3 className="mb-4 text-xl font-semibold">
+                  {reason.title}
+                </h3>
+
+                <p className="text-sm leading-7 text-gray-400">
+                  {reason.description}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* CLIENT REVIEWS */}
+      <section className="bg-[#090909] px-6 py-24">
+        <div className="mx-auto max-w-5xl text-center">
+          <p className="mb-4 text-xs tracking-[0.4em] text-[#d8b66b]">
+            YOUR EXPERIENCE MATTERS
+          </p>
+
+          <h2 className="text-4xl font-semibold md:text-5xl">
+            Client <span className="text-[#d8b66b]">Reviews</span>
+          </h2>
+
+          <p className="mx-auto mt-6 max-w-2xl leading-8 text-gray-400">
+            Your feedback helps us improve and inspires us to capture even
+            more beautiful memories. If you have worked with Open Sky
+            Photography, we would love to hear about your experience.
+          </p>
+
+          <div className="mt-12 border border-[#d8b66b]/30 bg-[#111] px-7 py-12">
+            <div className="mb-5 text-4xl text-[#d8b66b]">
+              ★★★★★
+            </div>
+
+            <h3 className="text-2xl font-semibold">
+              Share Your Experience
+            </h3>
+
+            <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-gray-400">
+              Tell us what you liked about our photography and services.
+              With your permission, your feedback may be featured on our website.
+            </p>
+
+            <a
+              href="https://wa.me/916299844034?text=Hello%20Open%20Sky%20Photography%2C%20I%20would%20like%20to%20share%20my%20feedback."
+              target="_blank"
+              rel="noreferrer"
+              className="mt-8 inline-block rounded-full bg-[#d8b66b] px-8 py-4 text-sm font-semibold text-black transition hover:bg-white"
+            >
+              Share Your Feedback
+            </a>
+          </div>
+
+          <p className="mt-6 text-xs text-gray-500">
+            Customer reviews will be featured here with their permission.
+          </p>
+        </div>
+      </section>
+
+      {/* SERVICES */}
       <section className="border-y border-white/10 bg-[#101010] px-6 py-24">
         <div className="mx-auto max-w-7xl">
           <div className="mb-14 text-center">
             <p className="mb-3 text-xs tracking-[0.4em] text-[#d8b66b]">
               WHAT WE DO
             </p>
-            <h2 className="text-4xl font-semibold">Our Services</h2>
+
+            <h2 className="text-4xl font-semibold">
+              Our Services
+            </h2>
+
             <p className="mt-4 text-gray-400">
               Professional photography for your unforgettable occasions.
             </p>
@@ -166,9 +296,11 @@ export default function Home() {
                 <p className="mb-8 text-sm text-[#d8b66b]">
                   {service.number}
                 </p>
+
                 <h3 className="mb-4 text-xl font-semibold">
                   {service.title}
                 </h3>
+
                 <p className="text-sm leading-7 text-gray-400">
                   {service.description}
                 </p>
@@ -178,10 +310,9 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Wedding Portfolio Gallery */}
+      {/* WEDDING PORTFOLIO */}
       <section className="bg-[#090909] px-6 py-24">
         <div className="mx-auto max-w-7xl">
-
           <div className="mb-14 text-center">
             <p className="mb-4 text-xs tracking-[0.4em] text-[#d8b66b]">
               OUR BEST WORK
@@ -238,10 +369,10 @@ export default function Home() {
               Book Your Wedding Shoot
             </a>
           </div>
-
         </div>
       </section>
 
+      {/* CUSTOMER GALLERY */}
       <section className="mx-auto max-w-7xl px-6 py-24">
         <div className="border border-[#d8b66b]/30 bg-gradient-to-br from-[#17130b] to-black px-7 py-16 text-center md:px-16">
           <p className="mb-4 text-xs tracking-[0.4em] text-[#d8b66b]">
@@ -266,6 +397,7 @@ export default function Home() {
         </div>
       </section>
 
+      {/* CONTACT */}
       <section className="border-t border-white/10 bg-[#101010] px-6 py-20">
         <div className="mx-auto max-w-7xl text-center">
           <p className="mb-4 text-xs tracking-[0.4em] text-[#d8b66b]">
@@ -305,6 +437,7 @@ export default function Home() {
         </div>
       </section>
 
+      {/* FOOTER */}
       <footer className="border-t border-white/10 px-6 py-8 text-center">
         <p className="text-sm text-gray-500">
           © 2027 Open Sky Photography. All Rights Reserved.
