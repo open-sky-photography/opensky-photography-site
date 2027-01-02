@@ -1,4 +1,4 @@
-﻿import Image from "next/image";
+import Image from "next/image";
 import Link from "next/link";
 
 const services = [
@@ -40,9 +40,9 @@ const portfolio = [
     category: "Wedding Stories",
   },
   {
-    src: "/images/wedding-portfolio-2.png",
-    title: "Forever Together",
-    category: "Cinematic Photography",
+    src: "/images/open-sky-new-portfolio.jpg",
+    title: "Wedding Celebration",
+    category: "Wedding Photography",
   },
   {
     src: "/images/wedding-portfolio-3.png",
